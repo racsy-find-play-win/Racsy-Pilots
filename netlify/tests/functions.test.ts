@@ -112,7 +112,10 @@ describe('checkin (public)', () => {
     expect((await send({ tournamentId: t.id, name: 'remy' })).status).toBe(409);
     expect((await send({})).status).toBe(400);
 
-    checkins.count = 99;
+    // A whole bar on one Wi-Fi: 20 earlier check-ins must not block the next player.
+    checkins.count = 20;
+    expect((await send({ tournamentId: t.id, name: 'Bar Wifi' })).status).toBe(200);
+    checkins.count = 150;
     expect((await send({ tournamentId: t.id, name: 'Spammer' })).status).toBe(429);
     checkins.count = 0;
 

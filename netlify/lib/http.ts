@@ -22,6 +22,16 @@ export function makeService() {
   return { store, service: new Service(store) };
 }
 
+/**
+ * Public writes (self check-in and picture changes) are limited per network
+ * address. At a bar most phones share the venue's Wi-Fi, so one address can be
+ * a whole room: the limit has to fit a full 64-player night, with a check-in
+ * and a picture change each plus a few retries, while still stopping a script.
+ * (It was 20, which stopped Velvet Banjo's sign-up on Dec 13.)
+ */
+export const PUBLIC_WRITE_WINDOW_MINUTES = 10;
+export const PUBLIC_WRITES_PER_WINDOW = 150;
+
 export function clientIp(req: Request, context?: { ip?: string }) {
   return context?.ip || req.headers.get('x-nf-client-connection-ip') || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
 }

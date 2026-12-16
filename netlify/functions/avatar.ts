@@ -3,10 +3,8 @@ import { PRESETS } from '../../src/shared/avatars';
 import { AppError } from '../../src/shared/util';
 import { avatarBucket } from '../../src/data/config';
 import { dbSchema } from '../lib/env';
-import { clientIp, errorResponse, json, makeService } from '../lib/http';
+import { clientIp, errorResponse, json, makeService, PUBLIC_WRITE_WINDOW_MINUTES, PUBLIC_WRITES_PER_WINDOW } from '../lib/http';
 
-const WINDOW_MINUTES = 10;
-const MAX_PER_WINDOW = 20;
 const MAX_BYTES = 256 * 1024;
 const BUCKET = avatarBucket(dbSchema());
 
@@ -31,10 +29,10 @@ export default async (req: Request, context: Context) => {
     const { store, service } = makeService();
 
     const ip = clientIp(req, context);
-    const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
+    const since = new Date(Date.now() - PUBLIC_WRITE_WINDOW_MINUTES * 60_000).toISOString();
     const recent = await store.db.from('checkin_attempts').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
-    if (!recent.error && (recent.count ?? 0) >= MAX_PER_WINDOW) {
-      return json({ error: 'Too many changes from this phone. Try again in a few minutes.' }, 429);
+    if (!recent.error && (recent.count ?? 0) >= PUBLIC_WRITES_PER_WINDOW) {
+      return json({ error: 'Too many picture changes on this network right now. Try again in a few minutes.' }, 429);
     }
     await store.db.from('checkin_attempts').insert({ ip });
 

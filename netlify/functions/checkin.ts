@@ -1,8 +1,6 @@
 import type { Context } from '@netlify/functions';
-import { clientIp, errorResponse, json, makeService } from '../lib/http';
+import { clientIp, errorResponse, json, makeService, PUBLIC_WRITE_WINDOW_MINUTES, PUBLIC_WRITES_PER_WINDOW } from '../lib/http';
 
-const WINDOW_MINUTES = 10;
-const MAX_PER_WINDOW = 20;
 
 /**
  * POST { tournamentId, playerId } or { tournamentId, name }: public self
@@ -18,10 +16,10 @@ export default async (req: Request, context: Context) => {
 
     // Rate limit (fails open if the table is missing, so check-in never breaks).
     const ip = clientIp(req, context);
-    const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
+    const since = new Date(Date.now() - PUBLIC_WRITE_WINDOW_MINUTES * 60_000).toISOString();
     const recent = await store.db.from('checkin_attempts').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
-    if (!recent.error && (recent.count ?? 0) >= MAX_PER_WINDOW) {
-      return json({ error: 'Too many check-ins from this phone. Ask the host to add you.' }, 429);
+    if (!recent.error && (recent.count ?? 0) >= PUBLIC_WRITES_PER_WINDOW) {
+      return json({ error: 'Too many check-ins on this network right now. Ask the host to add you.' }, 429);
     }
     await store.db.from('checkin_attempts').insert({ ip });
 
