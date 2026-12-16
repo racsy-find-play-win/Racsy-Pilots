@@ -1,3 +1,4 @@
+import { siteUrl } from '../../brand';
 import { QR } from '../../components/QR';
 import { Modal, useToast } from '../../components/ui';
 
@@ -8,7 +9,7 @@ import { Modal, useToast } from '../../components/ui';
  */
 export function TvHelpModal({ open, onClose, onStart }: { open: boolean; onClose: () => void; onStart: () => void }) {
   const toast = useToast();
-  const tvUrl = `${location.origin}/tv`;
+  const tvUrl = siteUrl('/tv');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(tvUrl);

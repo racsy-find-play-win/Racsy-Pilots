@@ -14,7 +14,7 @@ import type { BracketState } from '../engine';
 import type { PublicPlayer } from '../shared/model';
 import type { TvCommand } from '../shared/tvZoom';
 import { formatDate } from '../shared/util';
-import { BRAND } from '../brand';
+import { BRAND, siteUrl } from '../brand';
 
 /**
  * /tv: the permanent TV address. Always shows the current tournament (live
@@ -77,7 +77,7 @@ export function TvPage({ tournamentId }: { tournamentId?: string }) {
 
   const { bundle, state, name } = t;
   const tour = bundle.tournament;
-  const findUrl = `${location.origin}/t/${tour.id}/find`;
+  const findUrl = siteUrl(`/t/${tour.id}/find`);
 
   return (
     <div className="h-dvh w-screen overflow-hidden bg-bg flex flex-col select-none" onPointerDown={() => setChrome(true)}>
@@ -100,7 +100,7 @@ export function TvPage({ tournamentId }: { tournamentId?: string }) {
           </header>
           <CheckInBoard
             names={[...bundle.entrants].sort((x, y) => x.created_at.localeCompare(y.created_at)).map((e) => ({ id: e.player_id, name: name(e.player_id) }))}
-            url={`${location.origin}/t/${tour.id}/checkin`}
+            url={siteUrl(`/t/${tour.id}/checkin`)}
           />
         </>
       ) : (

@@ -26,6 +26,16 @@ function slugFromPath(): string | null {
 /** Shared site: the bar's slug from the address ("velvetbanjo"), or null on the bar list page. */
 export const VENUE_SLUG: string | null = SHARED ? slugFromPath() : null;
 
+/**
+ * Full web address of a page of this bar, for QR codes and links copied off the site
+ * (React Router's links add the bar's slug by themselves; these don't).
+ * siteUrl('/tv') -> https://racsy.example/velvetbanjo/tv on the shared site, /tv on an old one.
+ */
+export function siteUrl(path: string): string {
+  const origin = (globalThis as { location?: { origin?: string } }).location?.origin ?? '';
+  return `${origin}${VENUE_SLUG ? `/${VENUE_SLUG}` : ''}${path}`;
+}
+
 /** A setup mistake in VITE_BRAND (the app shows it instead of running), or null. */
 export let BRAND_PROBLEM: string | null = null;
 let id = 'charlies';
