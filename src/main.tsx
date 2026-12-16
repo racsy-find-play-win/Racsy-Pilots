@@ -46,8 +46,15 @@ async function start() {
     return;
   }
   if (SHARED && VENUE_SLUG && !data.configProblem && !(await data.loadVenue())) {
+    // A mistyped address: the neutral bar list, with a note, instead of an error in one bar's colors.
     applyColors();
-    root.render(<CrashScreen title="Bar not found" message={`There's no bar at /${VENUE_SLUG}. Check the address, or open the site's home page for the list of bars.`} />);
+    const [{ BarList }, venues] = await Promise.all([import('./pages/BarList'), data.listVenues().catch(() => [])]);
+    document.title = 'Racsy!';
+    root.render(
+      <StrictMode>
+        <BarList venues={venues} missing={VENUE_SLUG} />
+      </StrictMode>,
+    );
     return;
   }
   applyColors();

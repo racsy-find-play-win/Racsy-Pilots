@@ -61,6 +61,25 @@ export function panBy(v: View, dx: number, dy: number, d: Dims): View {
   return clamp({ z: v.z, x: v.x + dx, y: v.y + dy }, d);
 }
 
+/**
+ * Below this fit scale the bracket's names get too small to read across a bar (a big field),
+ * so the TV follows the match on the table instead of showing the whole bracket.
+ */
+export const MIN_READABLE = 0.8;
+/** After the host or a viewer zooms or pans by hand, the TV waits this long before following again. */
+export const FOLLOW_PAUSE_MS = 120_000;
+
+/**
+ * The view that shows the point (cx, cy), measured in bracket pixels from the bracket's center,
+ * at a readable size. Null when the whole bracket already reads well, so nothing needs to move.
+ */
+export function followView(d: Dims, cx: number, cy: number, minReadable = MIN_READABLE): View | null {
+  if (!d.base || d.base >= minReadable) return null;
+  const z = Math.min(MAX_ZOOM, minReadable / d.base);
+  const s = d.base * z;
+  return clamp({ z, x: -cx * s, y: -cy * s }, d);
+}
+
 /** Applies a remote command. Arrows move the view the way they point (→ shows what's to the right). */
 export function apply(v: View, c: TvCommand, d: Dims): View {
   if (c.kind === 'fit') return FIT;

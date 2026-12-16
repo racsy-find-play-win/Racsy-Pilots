@@ -36,6 +36,11 @@ export function siteUrl(path: string): string {
   return `${origin}${VENUE_SLUG ? `/${VENUE_SLUG}` : ''}${path}`;
 }
 
+/** The address path of a page of this bar, as people type it: sitePath('/tv') -> /velvetbanjo/tv (or /tv on an old site). */
+export function sitePath(path: string): string {
+  return `${VENUE_SLUG ? `/${VENUE_SLUG}` : ''}${path}`;
+}
+
 /** A setup mistake in VITE_BRAND (the app shows it instead of running), or null. */
 export let BRAND_PROBLEM: string | null = null;
 let id = 'charlies';

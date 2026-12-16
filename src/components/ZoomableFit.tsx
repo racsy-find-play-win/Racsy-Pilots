@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { apply, clamp, FIT, panBy, zoomAt, ZOOM_STEP, type Dims, type TvCommand, type View } from '../shared/tvZoom';
+import { apply, clamp, FIT, FOLLOW_PAUSE_MS, followView, panBy, zoomAt, ZOOM_STEP, type Dims, type TvCommand, type View } from '../shared/tvZoom';
 
 /**
  * Fits its content in the box (the whole bracket by default), and the view
@@ -7,17 +7,23 @@ import { apply, clamp, FIT, panBy, zoomAt, ZOOM_STEP, type Dims, type TvCommand,
  * mouse wheel and drag, the keyboard or a TV remote (+ / − / arrows / 0), and
  * commands from the host's phone through `subscribe`. Double-tap fits again.
  * Only this box moves; whatever sits beside it stays put.
+ *
+ * With `follow`, a bracket too big to read when fitted (a big field) is shown zoomed in on the
+ * element matching `follow.selector` (the match on the table), and moves when `follow.key`
+ * changes. Zooming or panning by hand pauses this for a couple of minutes.
  */
 export function ZoomableFit({
   children,
   maxScale = 1.6,
   className = '',
   subscribe,
+  follow,
 }: {
   children: ReactNode;
   maxScale?: number;
   className?: string;
   subscribe?: (cb: (cmd: TvCommand) => void) => () => void;
+  follow?: { selector: string; key: string };
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -48,7 +54,44 @@ export function ZoomableFit({
     return () => ro.disconnect();
   }, [maxScale]);
 
-  const run = useCallback((cmd: TvCommand) => setView((v) => apply(v, cmd, dimsRef.current)), []);
+  // Following the match on the table (big fields only), unless someone zoomed or panned by hand lately.
+  const manualUntil = useRef(0);
+  const [following, setFollowing] = useState(false);
+  const markManual = useCallback(() => {
+    manualUntil.current = Date.now() + FOLLOW_PAUSE_MS;
+    setFollowing(false);
+  }, []);
+  const selector = follow?.selector;
+  const followNow = useCallback(() => {
+    const o = outer.current;
+    const i = inner.current;
+    const d = dimsRef.current;
+    if (!selector || !o || !i || Date.now() < manualUntil.current) return;
+    const target = i.querySelector(selector);
+    const ir = i.getBoundingClientRect();
+    if (!target || !ir.width || !d.w) return;
+    const k = ir.width / d.w; // current on-screen scale
+    const tr = target.getBoundingClientRect();
+    const v = followView(d, (tr.left + tr.width / 2 - ir.left) / k - d.w / 2, (tr.top + tr.height / 2 - ir.top) / k - d.h / 2);
+    setFollowing(!!v);
+    setView((cur) => v ?? (cur.z > 1.01 && following ? FIT : cur));
+  }, [selector, following]);
+  useEffect(() => {
+    followNow();
+  }, [followNow, follow?.key, dims]);
+  useEffect(() => {
+    if (!selector) return;
+    const timer = setInterval(followNow, 15_000);
+    return () => clearInterval(timer);
+  }, [selector, followNow]);
+
+  const run = useCallback(
+    (cmd: TvCommand) => {
+      markManual();
+      setView((v) => apply(v, cmd, dimsRef.current));
+    },
+    [markManual],
+  );
 
   // Remote commands from the host.
   useEffect(() => (subscribe ? subscribe(run) : undefined), [subscribe, run]);
@@ -86,6 +129,7 @@ export function ZoomableFit({
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    markManual();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     setGesture(true);
     if (pointers.current.size === 1) {
@@ -126,16 +170,17 @@ export function ZoomableFit({
     if (!o) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      markManual();
       const p = fromCenter(e.clientX, e.clientY);
       const factor = Math.pow(ZOOM_STEP, -e.deltaY / 200);
       setView((v) => zoomAt(v, factor, p.x, p.y, dimsRef.current));
     };
     o.addEventListener('wheel', onWheel, { passive: false });
     return () => o.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [markManual]);
 
   const scale = dims.base * view.z;
-  const zoomed = view.z > 1.01;
+  const zoomed = view.z > 1.01 && !following;
 
   return (
     <div

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Modal } from '../../components/ui';
 import { backend, type TvRemoteLink } from '../../data';
 import type { TvCommand } from '../../shared/tvZoom';
+import { sitePath } from '../../brand';
 
 /**
  * Zoom the TV's bracket from the host's phone or iPad. Works when the TV opens
@@ -48,7 +49,7 @@ export function TvRemoteModal({ open, onClose, tournamentId }: { open: boolean; 
           <span />
         </div>
         <p className="text-sm text-muted">
-          For a TV showing the <b className="text-ink">/tv</b> link (smart TV browser or a laptop). Mirroring this iPad instead? Pinch and drag the bracket on the iPad
+          For a TV showing the <b className="text-ink">{sitePath('/tv')}</b> link (smart TV browser or a laptop). Mirroring this iPad instead? Pinch and drag the bracket on the iPad
           screen; double-tap to fit it again. A keyboard or TV remote works too: + and − zoom, arrows move, 0 fits.
         </p>
       </div>

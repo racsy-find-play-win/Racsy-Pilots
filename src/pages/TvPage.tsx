@@ -13,7 +13,7 @@ import { useWakeLock } from '../hooks/wakeLock';
 import type { BracketState } from '../engine';
 import type { PublicPlayer } from '../shared/model';
 import type { TvCommand } from '../shared/tvZoom';
-import { formatDate } from '../shared/util';
+import { formatDate, isLiveNow } from '../shared/util';
 import { BRAND, siteUrl } from '../brand';
 
 /**
@@ -25,7 +25,7 @@ export function TvCurrent() {
   const list = useLive(() => backend.listTournaments(), '*');
   if (list.data === undefined) return <div className="h-dvh grid place-items-center"><Spinner /></div>;
   const pick =
-    list.data.find((t) => t.status === 'live') ?? list.data.find((t) => t.status === 'draft') ?? list.data.find((t) => t.status === 'complete');
+    list.data.find((t) => isLiveNow(t)) ?? list.data.find((t) => t.status === 'draft') ?? list.data.find((t) => t.status === 'complete');
   if (!pick) {
     return (
       <div className="h-dvh w-screen grid place-items-center bg-bg text-center p-10">
@@ -115,7 +115,12 @@ export function TvPage({ tournamentId }: { tournamentId?: string }) {
                 </ZoomableFit>
               </div>
             ) : (
-              <ZoomableFit className="min-h-0 h-full p-4 pb-12" maxScale={1.8} subscribe={onRemote}>
+              <ZoomableFit
+                className="min-h-0 h-full p-4 pb-12"
+                maxScale={1.8}
+                subscribe={onRemote}
+                follow={{ selector: '[data-on-table]', key: state.onTable.join(',') }}
+              >
                 <Bracket state={state} name={name} mode="tv" />
               </ZoomableFit>
             )}

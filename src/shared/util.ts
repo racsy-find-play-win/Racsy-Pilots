@@ -9,6 +9,21 @@ export function todayAtBar(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(now);
 }
 
+/** A live tournament untouched this long was left running by mistake (nobody pressed finish). */
+export const STALE_LIVE_HOURS = 16;
+
+/**
+ * True when a tournament is running and was started (or last changed) within the last
+ * STALE_LIVE_HOURS. Player screens and the TV use this so a night nobody finished doesn't show
+ * "LIVE NOW" for days. The host dashboard still lists it, so it can be finished or deleted.
+ */
+export function isLiveNow(t: { status: string; started_at: string | null; updated_at: string; created_at: string }, now = Date.now()): boolean {
+  if (t.status !== 'live') return false;
+  const times = [t.started_at, t.updated_at, t.created_at].map((x) => (x ? Date.parse(x) : NaN)).filter(Number.isFinite);
+  if (!times.length) return true;
+  return now - Math.max(...times) < STALE_LIVE_HOURS * 3600_000;
+}
+
 export function formatDate(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' });

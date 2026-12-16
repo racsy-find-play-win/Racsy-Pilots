@@ -20,14 +20,14 @@ export function Layout() {
             <Logo />
           </Link>
           <ConnectionPill />
-          <nav className="flex gap-1 w-full sm:w-auto justify-between sm:justify-end order-last sm:order-none">
+          <nav className="flex gap-0.5 sm:gap-1 w-full sm:w-auto justify-between sm:justify-end order-last sm:order-none">
             {nav.map((n) => (
               <NavLink
                 key={n.to}
                 to={n.to}
                 end={n.end}
                 className={({ isActive }) =>
-                  `flex-1 sm:flex-none text-center rounded-lg px-3 py-2 text-sm font-bold whitespace-nowrap ${isActive ? 'bg-surface-3 text-ink' : 'text-muted'}`
+                  `flex-1 sm:flex-none text-center rounded-lg px-1.5 sm:px-3 py-2 text-[13px] sm:text-sm font-bold whitespace-nowrap ${isActive ? 'bg-surface-3 text-ink' : 'text-muted'}`
                 }
               >
                 {n.label}

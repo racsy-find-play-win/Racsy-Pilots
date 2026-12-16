@@ -4,14 +4,14 @@ import { backend } from '../data';
 import { useLive } from '../hooks/data';
 import { useStats } from '../hooks/stats';
 import { formatPct, sortStats } from '../shared/stats';
-import { formatDate } from '../shared/util';
+import { formatDate, isLiveNow } from '../shared/util';
 import { BRAND } from '../brand';
 
 export function Home() {
   const tournaments = useLive(() => backend.listTournaments(), '*');
   const { rows } = useStats();
   const list = tournaments.data ?? [];
-  const live = list.filter((t) => t.status === 'live');
+  const live = list.filter((t) => isLiveNow(t));
   const drafts = list.filter((t) => t.status === 'draft');
   const recent = list.filter((t) => t.status === 'complete').slice(0, 3);
   const top = rows ? sortStats(rows, 'titles').slice(0, 5) : [];

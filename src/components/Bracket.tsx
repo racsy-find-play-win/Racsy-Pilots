@@ -156,6 +156,7 @@ function MatchBox({
   return (
     <Tag
       type={clickable ? 'button' : undefined}
+      data-on-table={onTable ? m.table : undefined}
       onClick={clickable ? () => onMatch!(m.id) : undefined}
       className={`${BOX_W[mode]} text-left rounded-xl border bg-surface-2 overflow-hidden ${border} ${isBye || ifNeeded ? 'opacity-45' : ''} ${
         clickable ? 'active:scale-[0.98] transition' : ''

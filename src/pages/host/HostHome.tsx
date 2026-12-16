@@ -6,7 +6,7 @@ import { useLive } from '../../hooks/data';
 import { HostCtx, useHostAction } from '../../hooks/host';
 import type { Season, Tournament } from '../../shared/model';
 import { formatDate, todayAtBar } from '../../shared/util';
-import { BRAND } from '../../brand';
+import { BRAND, sitePath } from '../../brand';
 
 export function HostHome() {
   const navigate = useNavigate();
@@ -55,7 +55,7 @@ export function HostHome() {
         </Link>
         <Link to="/tv" className="card p-5 active:scale-[0.99] transition">
           <div className="text-lg font-black">📺 TV screen</div>
-          <div className="text-muted text-sm">Always shows the current tournament. Bookmark /tv on the TV's browser.</div>
+          <div className="text-muted text-sm">Always shows the current tournament. Bookmark {sitePath('/tv')} on the TV's browser.</div>
         </Link>
         <SeasonsCard />
         <div className="card p-5 flex flex-col gap-3">

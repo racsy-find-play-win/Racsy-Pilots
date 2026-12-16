@@ -5,7 +5,7 @@
 import { createClient as Ve } from "npm:@supabase/supabase-js@2";
 
 // src/brands.ts
-var Ee = {
+var _e = {
   id: "charlies",
   bar: "Charlie's",
   city: "Denver",
@@ -49,7 +49,7 @@ var Ee = {
     "primary-bg": "#2563eb",
     "primary-ink": "#ffffff"
   }
-}, _e = {
+}, Ee = {
   id: "buddies",
   bar: "BUDDIES",
   city: "Denver",
@@ -129,7 +129,7 @@ var Ee = {
     "primary-bg": "#f6904e",
     "primary-ink": "#000000"
   }
-}, y = { charlies: Ee, buddies: _e, velvetbanjo: Te };
+}, y = { charlies: _e, buddies: Ee, velvetbanjo: Te };
 function V(r) {
   let e = (r ?? "").trim().replace(/^["']+|["']+$/g, "").trim().toLowerCase();
   if (!e) return "charlies";
@@ -180,20 +180,21 @@ function K(r) {
 }
 
 // src/engine/types.ts
-var p = "__BYE__";
+var m = "__BYE__";
 
 // src/brand.ts
-var z = void 0, Ie = globalThis.process, Pe = z?.VITE_BRAND ?? Ie?.env?.VITE_BRAND, Y = (z?.VITE_RACSY_SHARED ?? "").trim() === "1";
-function xe() {
+var z = void 0, Ie = globalThis.process, xe = z?.VITE_BRAND ?? Ie?.env?.VITE_BRAND, Y = (z?.VITE_RACSY_SHARED ?? "").trim() === "1";
+function Pe() {
   let e = (globalThis.location?.pathname?.split("/").filter(Boolean)[0] ?? "").toLowerCase();
   return /^[a-z0-9-]{2,40}$/.test(e) ? e : null;
 }
-var O = Y ? xe() : null, Ce = null, M = "charlies";
+var O = Y ? Pe() : null;
+var Ce = null, M = "charlies";
 if (O)
   O in y && (M = O);
 else if (!Y)
   try {
-    M = V(Pe);
+    M = V(xe);
   } catch (r) {
     Ce = r.message;
   }
@@ -205,7 +206,7 @@ Ae();
 
 // src/engine/structure.ts
 var L = 4, F = 64;
-function x(r) {
+function P(r) {
   let e = 4;
   for (; e < r; ) e *= 2;
   return e;
@@ -285,7 +286,7 @@ function J(r, e = "double") {
 // src/engine/engine.ts
 var X = /* @__PURE__ */ new Map();
 function Ne(r, e = "double") {
-  let t = x(r), n = `${e}:${t}`, a = X.get(n);
+  let t = P(r), n = `${e}:${t}`, a = X.get(n);
   return a || (a = J(t, e), X.set(n, a)), a;
 }
 function Z(r) {
@@ -326,7 +327,7 @@ var $ = class {
   /** table number -> match id (undefined = free). */
   tables;
   resolve(e) {
-    if (e.kind === "seed") return this.input.seeds[e.seed - 1] ?? p;
+    if (e.kind === "seed") return this.input.seeds[e.seed - 1] ?? m;
     let t = this.matches[e.match];
     return e.kind === "winner" ? t.winner : t.loser;
   }
@@ -347,8 +348,8 @@ var $ = class {
           n.status = "pending";
           continue;
         }
-        if (a === p || s === p) {
-          this.decide(n, a === p ? s : a, "bye", null), e = !0;
+        if (a === m || s === m) {
+          this.decide(n, a === m ? s : a, "bye", null), e = !0;
           continue;
         }
         let i = this.withdrawn.has(a), d = this.withdrawn.has(s);
@@ -365,7 +366,7 @@ var $ = class {
   gf2Needed() {
     if (this.single) return !1;
     let e = this.matches.GF1;
-    return this.input.settings.grandFinalReset && e.status === "done" && e.winner === e.players[1] && e.players[1] !== p;
+    return this.input.settings.grandFinalReset && e.status === "done" && e.winner === e.players[1] && e.players[1] !== m;
   }
   updateGrandFinal() {
     if (this.single) return;
@@ -476,11 +477,11 @@ function b(r) {
     let l = a[o.id];
     if (l.active)
       if (l.status === "done") {
-        let h = l.loser !== p ? i[l.loser] : void 0;
+        let h = l.loser !== m ? i[l.loser] : void 0;
         h && (h.losses++, h.losses >= s && (h.eliminatedIn = l.id)), l.kind === "normal" && (i[l.winner].wins++, h && h.playedLosses++);
       } else
         for (let h of l.players)
-          h && h !== p && !i[h].currentMatch && (i[h].currentMatch = l.id);
+          h && h !== m && !i[h].currentMatch && (i[h].currentMatch = l.id);
   }
   for (let o of Object.values(i))
     o.losses >= s || o.currentMatch || n === o.id || (o.currentMatch = Oe(e, o.id));
@@ -522,15 +523,15 @@ function Me(r, e, t) {
   };
   s([t]);
   let i = r.finalMatch();
-  if (i.loser && i.loser !== p && s([i.loser]), r.single) {
+  if (i.loser && i.loser !== m && s([i.loser]), r.single) {
     for (let d = r.structure.winnersRounds - 1; d >= 1; d--)
       s(
-        r.structure.matches.filter((u) => u.bracket === "W" && u.round === d).map((u) => r.matches[u.id].loser).filter((u) => !!u && u !== p)
+        r.structure.matches.filter((u) => u.bracket === "W" && u.round === d).map((u) => r.matches[u.id].loser).filter((u) => !!u && u !== m)
       );
     return;
   }
   for (let d = r.structure.losersRounds; d >= 1; d--) {
-    let u = r.structure.matches.filter((o) => o.bracket === "L" && o.round === d).map((o) => r.matches[o.id].loser).filter((o) => !!o && o !== p);
+    let u = r.structure.matches.filter((o) => o.bracket === "L" && o.round === d).map((o) => r.matches[o.id].loser).filter((o) => !!o && o !== m);
     s(u);
   }
 }
@@ -560,7 +561,7 @@ function ee(r, e) {
   if (r.seeds.includes(e)) return "That player is already in the tournament";
   let t = r.events.some((u) => u.type === "result"), n = [...r.seeds, e];
   if (!t) return null;
-  if (x(n.length) !== x(r.seeds.length))
+  if (P(n.length) !== P(r.seeds.length))
     return "The bracket is full. A new player would need a bigger bracket, which would change results already played.";
   let a = b(r), s = b({ ...r, seeds: n });
   if (s.invalidEvents.length)
@@ -574,7 +575,7 @@ function ee(r, e) {
   let i = a.structure.matches.find(
     (u) => u.sources.some((o) => o.kind === "seed" && o.seed === n.length)
   ), d = s.matches[i.id].players.find((u) => u !== e);
-  return d && d !== p && Object.values(a.matches).some(
+  return d && d !== m && Object.values(a.matches).some(
     (o) => o.status === "done" && o.kind === "normal" && o.players.includes(d) && o.id !== i.id
   ) ? "Too late: the player with the bye has already played their next match." : null;
 }
@@ -882,7 +883,7 @@ var A = class {
     let t = await this.mustGetTournament(e), n = await this.store.listEntrants(t.id), a = await this.engineInput(t, n), s = b(a), i = [];
     for (let u of s.structure.matches) {
       let o = s.matches[u.id];
-      !o.active || o.status !== "done" || o.kind === "bye" || !o.winner || !o.loser || o.winner === p || o.loser === p || i.push({
+      !o.active || o.status !== "done" || o.kind === "bye" || !o.winner || !o.loser || o.winner === m || o.loser === m || i.push({
         tournament_id: t.id,
         match_id: o.id,
         bracket: u.bracket,
@@ -987,7 +988,7 @@ async function he(r, e, t, n = Date.now()) {
   let a = n + 432e5, s = { v: e, pv: t, exp: a }, i = le(B.encode(JSON.stringify(s))), d = new Uint8Array(await crypto.subtle.sign("HMAC", await ue(r), B.encode(i)));
   return { token: `${i}.${le(d)}`, expiresAt: a };
 }
-async function me(r, e, t = Date.now()) {
+async function pe(r, e, t = Date.now()) {
   if (!e) return null;
   let [n, a] = e.split(".");
   if (!n || !a) return null;
@@ -999,13 +1000,13 @@ async function me(r, e, t = Date.now()) {
     return null;
   }
 }
-function pe(r) {
+function me(r) {
   let e = r.headers.get("authorization") ?? "";
   return e.startsWith("Bearer ") ? e.slice(7) : null;
 }
 
 // server/racsy/store.ts
-var fe = "id, display_name, name_key, avatar, created_at", ge = "id, date, name, status, settings, started_at, completed_at, champion_id, created_at, updated_at", qe = "tournament_id, player_id, seed, final_place, created_at", Ge = "tournament_id, match_id, bracket, round, winner_id, loser_id, kind, seq", je = "id, name, start_date, end_date", _ = class {
+var fe = "id, display_name, name_key, avatar, created_at", ge = "id, date, name, status, settings, started_at, completed_at, champion_id, created_at, updated_at", qe = "tournament_id, player_id, seed, final_place, created_at", Ge = "tournament_id, match_id, bracket, round, winner_id, loser_id, kind, seq", je = "id, name, start_date, end_date", E = class {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   constructor(e, t) {
     this.db = e;
@@ -1102,7 +1103,7 @@ var fe = "id, display_name, name_key, avatar, created_at", ge = "id, date, name,
 };
 
 // server/racsy/index.ts
-var E = "player-photos", We = 10, Ke = 20, ye = 15, ze = 8, Ye = 256 * 1024;
+var _ = "player-photos", We = 10, Ke = 20, ye = 15, ze = 8, Ye = 256 * 1024;
 function Je() {
   let r = globalThis, e = (t) => r.Deno?.env.get(t) ?? "";
   return { url: e("SUPABASE_URL"), key: e("SUPABASE_SERVICE_ROLE_KEY") };
@@ -1117,17 +1118,17 @@ var G = {
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Max-Age": "86400"
 };
-function m(r, e = 200) {
+function p(r, e = 200) {
   return new Response(JSON.stringify(r), {
     status: e,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...G }
   });
 }
 function Xe(r) {
-  if (r instanceof c) return m({ error: r.message, code: r.code }, r.status);
+  if (r instanceof c) return p({ error: r.message, code: r.code }, r.status);
   console.error(r);
   let e = r instanceof Error ? r.message : String(r);
-  return m({ error: `Server error: ${e}. Open the setup check to see what's wrong.` }, 500);
+  return p({ error: `Server error: ${e}. Open the setup check to see what's wrong.` }, 500);
 }
 function D(r) {
   return r.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || r.headers.get("x-real-ip") || "unknown";
@@ -1152,11 +1153,11 @@ function et(r) {
   return e === "single" || e === "double" ? e : y[r.slug]?.defaultFormat;
 }
 function j(r, e) {
-  let t = new _(r, e.id);
+  let t = new E(r, e.id);
   return { store: t, service: new A(t, { eventShort: Qe(e), defaultFormat: et(e) }) };
 }
 async function ke(r, e, t, n) {
-  let a = await me(e.key, pe(r));
+  let a = await pe(e.key, me(r));
   if (!a || a.v !== n.id) throw new c("Please enter the host PIN again", 401, "AUTH");
   let { data: s, error: i } = await t.rpc("pin_version", { p_venue: n.id });
   if (i) throw new c(i.message, 500);
@@ -1171,64 +1172,64 @@ async function T(r) {
 }
 async function tt(r, e, t, n) {
   let a = D(r), s = new Date(Date.now() - ye * 6e4).toISOString(), { count: i } = await t.from("host_login_attempts").select("id", { count: "exact", head: !0 }).eq("venue_id", n.id).eq("ip", a).eq("ok", !1).gte("created_at", s);
-  if ((i ?? 0) >= ze) return m({ error: `Too many wrong PINs. Try again in ${ye} minutes.` }, 429);
+  if ((i ?? 0) >= ze) return p({ error: `Too many wrong PINs. Try again in ${ye} minutes.` }, 429);
   let { pin: d } = await T(r), u = await t.rpc("check_host_pin", { p_slug: n.slug, p_pin: String(d ?? "").trim() });
   if (u.error) throw new c(u.error.message, 500);
   let o = u.data?.[0], l = !!o && o.venue_id === n.id;
-  return await t.from("host_login_attempts").insert({ venue_id: n.id, ip: a, ok: l }), l ? m(await he(e.key, n.id, o.pin_version)) : (await new Promise((h) => setTimeout(h, 600)), m({ error: "Wrong PIN" }, 401));
+  return await t.from("host_login_attempts").insert({ venue_id: n.id, ip: a, ok: l }), l ? p(await he(e.key, n.id, o.pin_version)) : (await new Promise((h) => setTimeout(h, 600)), p({ error: "Wrong PIN" }, 401));
 }
 async function nt(r, e, t, n) {
   await ke(r, e, t, n);
   let { action: a, payload: s } = await T(r);
   if (typeof a != "string" || !a) throw new c("Missing action");
   let { service: i } = j(t, n), d = await oe(i, a, s);
-  return m({ ok: !0, result: d ?? null });
+  return p({ ok: !0, result: d ?? null });
 }
 async function rt(r, e, t) {
   let n = await T(r);
-  if (typeof n.tournamentId != "string") return m({ error: "Missing tournament" }, 400);
-  if (!await He(e, t, D(r))) return m({ error: "Too many check-ins from this phone. Ask the host to add you." }, 429);
+  if (typeof n.tournamentId != "string") return p({ error: "Missing tournament" }, 400);
+  if (!await He(e, t, D(r))) return p({ error: "Too many check-ins from this phone. Ask the host to add you." }, 429);
   let { service: a } = j(e, t), s = await a.checkIn({
     tournamentId: n.tournamentId,
     playerId: typeof n.playerId == "string" ? n.playerId : void 0,
     name: typeof n.name == "string" ? n.name.slice(0, 80) : void 0
   });
-  return m(s);
+  return p(s);
 }
 function at(r) {
   let e = (n, a) => String.fromCharCode(...r.subarray(n, a));
   return r[0] === 255 && r[1] === 216 && r[2] === 255 ? "image/jpeg" : [137, 80, 78, 71, 13, 10, 26, 10].every((n, a) => r[a] === n) ? "image/png" : e(0, 4) === "RIFF" && e(8, 12) === "WEBP" ? "image/webp" : null;
 }
 async function ve(r, e) {
-  let t = `/storage/v1/object/public/${E}/`;
+  let t = `/storage/v1/object/public/${_}/`;
   if (!e || !e.includes(t)) return;
   let n = decodeURIComponent(e.split(t)[1]);
-  await r.storage.from(E).remove([n]).catch(() => {
+  await r.storage.from(_).remove([n]).catch(() => {
   });
 }
 async function st(r, e, t) {
   let n = await T(r);
-  if (typeof n.playerId != "string") return m({ error: "Missing player" }, 400);
-  if (!await He(e, t, D(r))) return m({ error: "Too many changes from this phone. Try again in a few minutes." }, 429);
+  if (typeof n.playerId != "string") return p({ error: "Missing player" }, 400);
+  if (!await He(e, t, D(r))) return p({ error: "Too many changes from this phone. Try again in a few minutes." }, 429);
   let { store: a, service: s } = j(e, t), i = await a.getPlayer(n.playerId);
   if (!i) throw new c("Player not found", 404);
   if (typeof n.preset == "number") {
     if (!Number.isInteger(n.preset) || n.preset < 0 || n.preset >= N.length) throw new c("Unknown character");
-    let P = await s.setAvatar({ playerId: i.id, avatar: `px:${n.preset}` });
-    return await ve(e, P.previous), m({ avatar: P.avatar });
+    let x = await s.setAvatar({ playerId: i.id, avatar: `px:${n.preset}` });
+    return await ve(e, x.previous), p({ avatar: x.avatar });
   }
   if (typeof n.image != "string") throw new c("Pick a character or a photo");
   let d = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(n.image);
   if (!d) throw new c("That picture could not be read. Try a different photo.");
-  let u = Uint8Array.from(atob(d[1]), (P) => P.charCodeAt(0));
+  let u = Uint8Array.from(atob(d[1]), (x) => x.charCodeAt(0));
   if (u.length > Ye) throw new c("That picture is too large. Try a different photo.");
   let o = at(u);
   if (!o) throw new c("Only JPEG, PNG or WebP photos are supported.");
-  let l = o === "image/png" ? "png" : o === "image/webp" ? "webp" : "jpg", h = `${t.storage_prefix}/${i.id}/${Date.now()}.${l}`, I = await e.storage.from(E).upload(h, u, { contentType: o, upsert: !0, cacheControl: "31536000" });
+  let l = o === "image/png" ? "png" : o === "image/webp" ? "webp" : "jpg", h = `${t.storage_prefix}/${i.id}/${Date.now()}.${l}`, I = await e.storage.from(_).upload(h, u, { contentType: o, upsert: !0, cacheControl: "31536000" });
   if (I.error)
     throw console.error("avatar upload failed:", I.error.message), new c("Photo uploads aren't set up yet. Pick a character instead.", 503, "NO_STORAGE");
-  let f = e.storage.from(E).getPublicUrl(h).data.publicUrl, w = await s.setAvatar({ playerId: i.id, avatar: f });
-  return await ve(e, w.previous), m({ avatar: w.avatar });
+  let f = e.storage.from(_).getPublicUrl(h).data.publicUrl, w = await s.setAvatar({ playerId: i.id, avatar: f });
+  return await ve(e, w.previous), p({ avatar: w.avatar });
 }
 async function it(r, e, t, n) {
   if (r.method === "GET") {
@@ -1238,26 +1239,26 @@ async function it(r, e, t, n) {
     ]);
     H(i.error), H(d.error);
     let u = (i.data ?? []).map((o) => ({ schema_name: o.slug, brand: o.slug, name: o.name }));
-    return m({ here: n.slug, venues: u, rows: d.data ?? [] });
+    return p({ here: n.slug, venues: u, rows: d.data ?? [] });
   }
   let a = await T(r), s = (i) => typeof a[i] == "string" ? a[i] : "";
   if (a.action === "request") {
-    let i = await new _(t, n.id).getPlayer(s("fromPlayer"));
+    let i = await new E(t, n.id).getPlayer(s("fromPlayer"));
     if (!i) throw new c("Player not found", 404);
     let { data: d, error: u } = await t.rpc("request_link", { p_from_player: i.id, p_to_player: s("toPlayer"), p_ip: D(r) });
-    return H(u), m({ ok: !0, id: d });
+    return H(u), p({ ok: !0, id: d });
   }
   if (await ke(r, e, t, n), a.action === "pending") {
     let { data: i, error: d } = await t.rpc("pending_links", { p_venue: n.id });
-    return H(d), m({ ok: !0, requests: i ?? [] });
+    return H(d), p({ ok: !0, requests: i ?? [] });
   }
   if (a.action === "decide") {
     let { error: i } = await t.rpc("decide_link", { p_id: s("id"), p_approve: a.approve === !0, p_venue: n.id });
-    return H(i), m({ ok: !0 });
+    return H(i), p({ ok: !0 });
   }
   if (a.action === "unlink") {
     let { error: i } = await t.rpc("unlink", { p_venue: n.id, p_player: s("playerId") });
-    return H(i), m({ ok: !0 });
+    return H(i), p({ ok: !0 });
   }
   throw new c("Unknown action", 404);
 }
@@ -1268,8 +1269,8 @@ async function ot(r) {
     t(!s.error, `Database connection and racsy schema${s.error ? "" : `: ${(s.data ?? []).map((u) => u.slug).join(", ")}`}`, s.error?.message);
     let i = await a.rpc("write_events", { p_venue: "00000000-0000-0000-0000-000000000000", p_tournament: "00000000-0000-0000-0000-000000000000", p_expected: 0, p_from: 0, p_events: [] });
     t(!!i.error && /tournament not found/i.test(i.error.message), "Database functions", i.error?.message ?? "write_events answered unexpectedly");
-    let d = await a.storage.getBucket(E);
-    t(!d.error, `Photo storage (${E})`, d.error?.message);
+    let d = await a.storage.getBucket(_);
+    t(!d.error, `Photo storage (${_})`, d.error?.message);
   }
   let n = !e.some((a) => a.startsWith("\u274C"));
   return e.push("", n ? "\u{1F3B1} Everything looks good!" : "Something needs fixing above."), new Response(e.join(`
@@ -1280,14 +1281,14 @@ async function lt(r) {
   try {
     let e = new URL(r.url).pathname.split("/").filter(Boolean), t = e.indexOf("racsy"), [n, a] = e.slice(t + 1), s = Je();
     if (n === "health" && !a) return await ot(s);
-    if (!n || !a) return m({ error: "Not found" }, 404);
-    if (!/^[a-z0-9-]{2,40}$/.test(n)) return m({ error: "Unknown bar" }, 404);
+    if (!n || !a) return p({ error: "Not found" }, 404);
+    if (!/^[a-z0-9-]{2,40}$/.test(n)) return p({ error: "Unknown bar" }, 404);
     if (!s.url || !s.key) throw new c("Server settings are missing", 500, "SETUP");
     let i = Se(s), d = await Ze(i, n);
-    if (!d) return m({ error: "Unknown bar" }, 404);
+    if (!d) return p({ error: "Unknown bar" }, 404);
     if (a === "allbars")
-      return r.method !== "GET" && r.method !== "POST" ? m({ error: "Method not allowed" }, 405) : await it(r, s, i, d);
-    if (r.method !== "POST") return m({ error: "Method not allowed" }, 405);
+      return r.method !== "GET" && r.method !== "POST" ? p({ error: "Method not allowed" }, 405) : await it(r, s, i, d);
+    if (r.method !== "POST") return p({ error: "Method not allowed" }, 405);
     switch (a) {
       case "host-login":
         return await tt(r, s, i, d);
@@ -1298,7 +1299,7 @@ async function lt(r) {
       case "avatar":
         return await st(r, i, d);
       default:
-        return m({ error: "Not found" }, 404);
+        return p({ error: "Not found" }, 404);
     }
   } catch (e) {
     return Xe(e);
