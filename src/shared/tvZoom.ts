@@ -65,7 +65,7 @@ export function panBy(v: View, dx: number, dy: number, d: Dims): View {
  * Below this fit scale the bracket's names get too small to read across a bar (a big field),
  * so the TV follows the match on the table instead of showing the whole bracket.
  */
-export const MIN_READABLE = 0.8;
+export const MIN_READABLE = 1;
 /** After the host or a viewer zooms or pans by hand, the TV waits this long before following again. */
 export const FOLLOW_PAUSE_MS = 120_000;
 

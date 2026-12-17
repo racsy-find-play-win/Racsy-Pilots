@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, clamp, FIT, followView, isCommand, MAX_ZOOM, zoomAt, type Dims } from './tvZoom';
+import { apply, clamp, FIT, followView, isCommand, MAX_ZOOM, MIN_READABLE, zoomAt, type Dims } from './tvZoom';
 
 // A 1000x500 bracket fitted into a 1500x900 box: base 1.5, so 1500x750 at zoom 1.
 const d: Dims = { W: 1500, H: 900, w: 1000, h: 500, base: 1.5 };
@@ -61,15 +61,15 @@ describe('TV follows the table on big fields', () => {
     // A 2000x1800 bracket in a 1500x900 box: base 0.5, names at half size.
     const big: Dims = { W: 1500, H: 900, w: 2000, h: 1800, base: 0.5 };
     const v = followView(big, 0, -300)!;
-    expect(v.z * big.base).toBeCloseTo(0.8);
+    expect(v.z * big.base).toBeCloseTo(MIN_READABLE);
     expect(v.x).toBe(0);
-    expect(v.y).toBeCloseTo(300 * 0.8);
+    expect(v.y).toBeCloseTo(300 * MIN_READABLE);
   });
 
   it('never pans past the bracket edge', () => {
     const big: Dims = { W: 1500, H: 900, w: 2000, h: 1800, base: 0.5 };
     const v = followView(big, 0, -900)!;
     expect(v).toEqual(clamp(v, big));
-    expect(v.y).toBeCloseTo((1800 * 0.8 - 900) / 2);
+    expect(v.y).toBeCloseTo((1800 * MIN_READABLE - 900) / 2);
   });
 });
