@@ -155,6 +155,16 @@ On a computer with Node 22: clone the repo, `npm install`, copy `.env.example` t
 
 ---
 
+## Old bar sites after the move
+
+The bars now run on the shared site (one site, every bar by path: `/charlies`, `/buddies`, `/velvetbanjo`).
+Each old bar site has `RACSY_FORWARD_TO` set to its bar's page there (e.g. `https://racsy.netlify.app/velvetbanjo`).
+The build then sends every page of the old site to the same page on the shared site, and visitors see a note
+asking them to add the new page to their home screen and delete the old icon. To undo it, delete
+`RACSY_FORWARD_TO` on that site and redeploy (it is a temporary 302 redirect, so browsers don't keep it).
+
+---
+
 ## For developers
 
 React 19 + Vite + TypeScript + Tailwind CSS 4 · Netlify (static site + Functions) · Supabase (Postgres + Realtime + Storage). Fonts are bundled (`@fontsource/yellowtail`, `bebas-neue`, `bowlby-one`).
