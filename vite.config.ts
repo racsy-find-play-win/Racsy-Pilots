@@ -4,6 +4,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { BRANDS, resolveBrandId, type Brand } from './src/brands';
+import { forwardRedirects } from './src/forward';
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -34,7 +35,7 @@ function manifest(b: Brand, base = '/') {
  * Racsy! Pilots: fills index.html with this bar's name and color, and serves its app icons and
  * home-screen manifest from brands/<id>/ (VITE_BRAND picks the bar; blank = charlies).
  */
-function brandPlugin(brandId: string, shared: boolean): Plugin {
+function brandPlugin(brandId: string, shared: boolean, forwardTo?: string): Plugin {
   const b = BRANDS[brandId];
   const pngs = (id: string) => readdirSync(resolve(__dirname, 'brands', id)).filter((f) => f.endsWith('.png'));
   // Old layout: this bar's icons and manifest at the site root.
@@ -47,6 +48,9 @@ function brandPlugin(brandId: string, shared: boolean): Plugin {
   };
   add(brandId, '');
   if (shared) for (const id of Object.keys(BRANDS)) add(id, `${id}/`);
+  // An old bar site after the move: send every page to the bar on the shared site (src/forward.ts).
+  const redirects = shared ? null : forwardRedirects(forwardTo);
+  if (redirects) assets.set('_redirects', () => redirects);
   const title = shared ? 'Racsy!' : b.appName;
   return {
     name: 'racsy-brand',
@@ -77,7 +81,7 @@ export default defineConfig(({ mode }) => {
   const brandId = resolveBrandId(process.env.VITE_BRAND ?? env.VITE_BRAND);
   const shared = (process.env.VITE_RACSY_SHARED ?? env.VITE_RACSY_SHARED ?? '').trim() === '1';
   return {
-    plugins: [react(), tailwindcss(), brandPlugin(brandId, shared)],
+    plugins: [react(), tailwindcss(), brandPlugin(brandId, shared, process.env.RACSY_FORWARD_TO ?? env.RACSY_FORWARD_TO)],
     server: { host: true },
     test: {
       include: ['src/**/*.test.ts', 'netlify/**/*.test.ts', 'supabase/**/*.test.ts'],

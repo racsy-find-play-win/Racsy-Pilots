@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { ConnectionPill, DemoBanner, Logo } from './ui';
+import { ConnectionPill, DemoBanner, Logo, MovedNote } from './ui';
 import { BRAND } from '../brand';
 
 const nav = [
@@ -14,6 +14,7 @@ export function Layout() {
   return (
     <div className="min-h-dvh flex flex-col">
       <DemoBanner />
+      <MovedNote />
       <header className="sticky top-0 z-30 bg-bg/90 backdrop-blur border-b border-line safe-x" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
           <Link to="/" className="shrink-0" aria-label={`${BRAND.bar} home`}>

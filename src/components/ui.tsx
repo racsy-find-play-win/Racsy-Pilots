@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { useConnection } from '../hooks/data';
 import { isDemo } from '../data';
-import { BRAND } from '../brand';
+import { BRAND, SHARED } from '../brand';
+import { dismissMovedNote, takeMovedFlag } from '../forward';
 
 // ------------------------------------------------------------------- Logo
 
@@ -101,6 +102,32 @@ export function DemoBanner() {
   return (
     <div className="bg-sky/15 border-b border-sky/30 text-sky text-xs font-semibold text-center py-1.5 safe-x">
       Demo mode: data is saved in this browser only. Connect Supabase to go live (see README).
+    </div>
+  );
+}
+
+/** Shared site: for people who came from an old bar link, how to swap the home-screen icon. */
+export function MovedNote() {
+  const [show, setShow] = useState(() => SHARED && takeMovedFlag());
+  if (!show) return null;
+  return (
+    <div role="status" className="bg-gold/15 border-b border-gold/30 text-ink text-sm safe-x py-2.5">
+      <div className="mx-auto max-w-7xl flex items-start gap-3">
+        <p className="flex-1">
+          <span className="font-bold">{BRAND.bar} has a new link.</span> Add this page to your home screen (tap Share, then
+          Add to Home Screen), then delete the old icon.
+        </p>
+        <button
+          type="button"
+          className="shrink-0 rounded-lg bg-surface-3 px-3 py-1.5 text-sm font-bold"
+          onClick={() => {
+            dismissMovedNote();
+            setShow(false);
+          }}
+        >
+          Got it
+        </button>
+      </div>
     </div>
   );
 }
