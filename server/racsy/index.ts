@@ -19,8 +19,10 @@ import { VenueStore } from './store';
  */
 
 const BUCKET = 'player-photos';
+// Photo and character changes per network address. A whole bar shares one Wi-Fi, so this is
+// set high enough for every player there; check-in itself has no per-network limit.
 const CHECKIN_WINDOW_MIN = 10;
-const CHECKIN_MAX = 20;
+const CHECKIN_MAX = 200;
 const LOGIN_WINDOW_MIN = 15;
 const LOGIN_MAX_FAILURES = 8;
 const MAX_PHOTO_BYTES = 256 * 1024;
@@ -121,7 +123,7 @@ async function requireHost(req: Request, e: Env, d: Db, v: Venue) {
   if (data !== claims.pv) throw new AppError('Please enter the host PIN again', 401, 'AUTH');
 }
 
-/** Per-address limit on public writes. Fails open so check-in never breaks on a hiccup. */
+/** Per-address limit on photo and character changes. Fails open so it never breaks on a hiccup. */
 async function underLimit(d: Db, v: Venue, ip: string) {
   const since = new Date(Date.now() - CHECKIN_WINDOW_MIN * 60_000).toISOString();
   const recent = await d.from('checkin_attempts').select('id', { count: 'exact', head: true }).eq('venue_id', v.id).eq('ip', ip).gte('created_at', since);
@@ -172,7 +174,6 @@ async function api(req: Request, e: Env, d: Db, v: Venue) {
 async function checkin(req: Request, d: Db, v: Venue) {
   const b = await body(req);
   if (typeof b.tournamentId !== 'string') return json({ error: 'Missing tournament' }, 400);
-  if (!(await underLimit(d, v, clientIp(req)))) return json({ error: 'Too many check-ins from this phone. Ask the host to add you.' }, 429);
   const { service } = makeService(d, v);
   const result = await service.checkIn({
     tournamentId: b.tournamentId,

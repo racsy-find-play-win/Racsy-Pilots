@@ -98,7 +98,7 @@ describe('api', () => {
 });
 
 describe('checkin (public)', () => {
-  it('checks players in without a PIN, only during registration, with a rate limit', async () => {
+  it('checks players in without a PIN, only during registration, with no per-network limit', async () => {
     const { Service } = await import('../../src/shared/service');
     const service = new Service(store);
     const t = await service.createTournament({ date: '2026-11-05' });
@@ -112,8 +112,9 @@ describe('checkin (public)', () => {
     expect((await send({ tournamentId: t.id, name: 'remy' })).status).toBe(409);
     expect((await send({})).status).toBe(400);
 
+    // A whole bar shares one Wi-Fi: lots of recent check-ins from one address still work.
     checkins.count = 99;
-    expect((await send({ tournamentId: t.id, name: 'Spammer' })).status).toBe(429);
+    expect((await send({ tournamentId: t.id, name: 'Crowd' })).status).toBe(200);
     checkins.count = 0;
 
     for (const n of ['Zach', 'Zev', 'Bob']) expect((await send({ tournamentId: t.id, name: n })).status).toBe(200);

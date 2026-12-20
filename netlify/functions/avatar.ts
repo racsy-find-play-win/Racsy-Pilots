@@ -6,7 +6,7 @@ import { dbSchema } from '../lib/env';
 import { clientIp, errorResponse, json, makeService } from '../lib/http';
 
 const WINDOW_MINUTES = 10;
-const MAX_PER_WINDOW = 20;
+const MAX_PER_WINDOW = 200; // a whole bar shares one Wi-Fi
 const MAX_BYTES = 256 * 1024;
 const BUCKET = avatarBucket(dbSchema());
 
