@@ -36,6 +36,7 @@ come back unnoticed.
 - [ ] Phone check-in is closed during the review and opens again after Back to check-in
 - [ ] Tapping a winner asks first ("Yes, record it"); Cancel records nothing
 - [ ] Live: Undo, Move up, Play now, no-show, late check-in, Change tables, Full screen
+- [ ] On an iPad, Live and Up next scroll in their own window beside the bracket; the bracket and the last result with Undo stay put
 - [ ] Bracket drags with one finger and pinches with two on an iPad, and a drag never opens a game
 - [ ] Bars without the switch still get the first dashboard, unchanged
 

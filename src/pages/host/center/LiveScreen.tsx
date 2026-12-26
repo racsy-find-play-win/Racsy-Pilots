@@ -18,8 +18,12 @@ import { BracketBoard } from './BracketBoard';
 import { BackToCenter, TopRow } from './HostShell';
 
 type HostData = ReturnType<typeof useHostData>;
-/** Rows of Up next on the screen; a big first round has many more. */
-const UP_NEXT_ROOM = 6;
+/** Sideways, the bracket and the games window are the same height, so the page itself stays put. */
+const PANEL_HEIGHT = 'lg:h-[calc(100dvh-13rem)] lg:min-h-96';
+/** The games window: a fixed frame on an iPad. A phone has no room for one, so there the page scrolls. */
+const GAMES_WINDOW = 'md:rounded-2xl md:border md:border-line md:overflow-hidden md:max-h-[max(40dvh,20rem)] lg:max-h-none';
+/** A list's heading stays at the top of the games window while its list scrolls under it. */
+const STICKY_HEAD = 'md:sticky md:top-0 md:z-10 bg-bg py-2';
 type Name = (id: string | null | undefined) => string;
 
 /** One screen for the whole night: the bracket on the left, the live games and Up next on the right. */
@@ -130,7 +134,7 @@ export function LiveScreen({ t, host, refresh }: { t: LiveTournament; host: Host
   const last = events[n - 1];
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className={`space-y-4 pb-24 ${state.complete ? '' : 'lg:pb-0'}`}>
       <TopRow
         back={<BackToCenter />}
         right={
@@ -153,27 +157,30 @@ export function LiveScreen({ t, host, refresh }: { t: LiveTournament; host: Host
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21.5rem] items-start">
         <div className="space-y-2 min-w-0">
           <BracketBoard
             state={state}
             name={name}
             onGame={setGame}
             title={tour.name}
-            className="h-[62dvh] lg:h-[calc(100dvh-13rem)] min-h-96"
+            className={`h-[62dvh] md:h-[42dvh] min-h-96 ${PANEL_HEIGHT}`}
           />
           <p className="text-sm text-muted">Tap a game to {state.complete ? 'change its result' : 'pick the winner or change a result'}. Drag to move, pinch to zoom.</p>
         </div>
 
-        {/* On a phone or an upright iPad the live games come first. */}
-        <div className="order-first lg:order-none grid gap-5 md:grid-cols-2 lg:grid-cols-1 items-start">
+        {/* On a phone or an upright iPad the live games come first. On an iPad they scroll in their own window. */}
+        <section
+          aria-label={state.complete ? 'Results' : 'Live games and Up next'}
+          className={`order-first lg:order-none min-w-0 flex flex-col ${state.complete ? 'gap-5' : `${GAMES_WINDOW} ${PANEL_HEIGHT}`}`}
+        >
           {state.complete ? (
             <Podium state={state} name={name} />
           ) : (
-            <>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1 items-start content-start md:flex-1 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:px-3 md:pb-3">
               {/* Upright iPad: with nothing up next, the live games take the full width, side by side. */}
-              <section className={`space-y-3 ${state.upNext.length ? '' : 'md:col-span-full'}`}>
-                <div className="flex items-center justify-between gap-3">
+              <section className={`space-y-1 min-w-0 ${state.upNext.length ? '' : 'md:col-span-full'}`}>
+                <div className={`flex items-center justify-between gap-3 ${STICKY_HEAD}`}>
                   <h2 className="text-xl font-black">Live ({state.onTable.length})</h2>
                   <button className="txt-btn" onClick={() => setTables(true)}>
                     Change tables
@@ -186,39 +193,41 @@ export function LiveScreen({ t, host, refresh }: { t: LiveTournament; host: Host
                 </div>
                 {state.onTable.length === 0 && <p className="text-muted">Waiting on results.</p>}
               </section>
-              <div className="space-y-5 empty:hidden">
-                {state.upNext.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-xl font-black">Up next</h2>
-                    <ul className="card divide-y divide-line overflow-hidden">
-                      {state.upNext.slice(0, UP_NEXT_ROOM).map((id, i) => (
-                        <li key={id} className="flex items-center gap-2 pl-4 pr-3">
-                          <button className="flex-1 min-w-0 py-3 text-left font-bold leading-tight active:opacity-60" onClick={() => setGame(id)}>
-                            {name(state.matches[id].players[0])} <span className="text-muted font-semibold">vs</span> {name(state.matches[id].players[1])}
-                          </button>
-                          <button className="txt-btn shrink-0 text-sm" disabled={busy} onClick={() => void queue(id, i === 0)}>
-                            {i === 0 ? 'Play now' : 'Move up'}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                    {state.upNext.length > UP_NEXT_ROOM && (
-                      <p className="text-sm text-muted">{plural(state.upNext.length - UP_NEXT_ROOM, 'more game')} after these. Tap any game in the bracket to move it up.</p>
-                    )}
-                  </section>
-                )}
-              </div>
-            </>
+              {state.upNext.length > 0 && (
+                <section className="space-y-1 min-w-0">
+                  <div className={`flex items-center min-h-15 ${STICKY_HEAD}`}>
+                    <h2 className="text-xl font-black">Up next ({state.upNext.length})</h2>
+                  </div>
+                  <ul className="card divide-y divide-line overflow-hidden">
+                    {state.upNext.map((id, i) => (
+                      <li key={id} className="flex items-center gap-2 pl-4 pr-3">
+                        <button className="flex-1 min-w-0 py-3 text-left font-bold leading-tight active:opacity-60" onClick={() => setGame(id)}>
+                          {name(state.matches[id].players[0])} <span className="text-muted font-semibold">vs</span> {name(state.matches[id].players[1])}
+                        </button>
+                        <button className="txt-btn shrink-0 text-sm" disabled={busy} onClick={() => void queue(id, i === 0)}>
+                          {i === 0 ? 'Play now' : 'Move up'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           )}
+          {/* The last result stays under the lists, so Undo never scrolls away. */}
           {last && (
-            <div className="card flex items-center justify-between gap-3 pl-4 pr-3 py-1 bg-surface-3 md:col-span-full">
+            <div
+              className={`shrink-0 flex items-center justify-between gap-3 pl-4 pr-3 py-1 bg-surface-3 border-line rounded-2xl border ${
+                state.complete ? '' : 'mt-5 md:mt-0 md:rounded-none md:border-0 md:border-t'
+              }`}
+            >
               <span className="min-w-0 font-bold [overflow-wrap:anywhere]">{describeEvent(last, name, state)}</span>
               <button className="txt-btn shrink-0" onClick={() => void undo()} disabled={busy}>
                 Undo
               </button>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       {state.complete && (
