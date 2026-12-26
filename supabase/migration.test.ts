@@ -97,6 +97,25 @@ describe('migration', () => {
     expect(await as('anon', `select paid from racsy.entrants where player_id = '${P}'`)).toEqual([{ paid: true }]);
   });
 
+  it('changes a host PIN only with the current one, and only from the server', async () => {
+    const change = (slug: string, cur: string, next: string) => `select racsy.change_host_pin('${slug}', '${cur}', '${next}') as v`;
+    const check = (slug: string, pin: string) => as('service_role', `select pin_version from racsy.check_host_pin('${slug}', '${pin}')`);
+    await db.exec(`select racsy.set_host_pin('charlies', '1111'); select racsy.set_host_pin('velvetbanjo', '1111');`);
+    const [{ pin_version: before }] = (await check('charlies', '1111')) as { pin_version: number }[];
+
+    expect(await as('anon', change('charlies', '1111', '2222'))).toMatch(/^ERR/);
+    expect(await as('authenticated', change('charlies', '1111', '2222'))).toMatch(/^ERR/);
+    expect(await as('service_role', change('charlies', '9999', '2222'))).toEqual([{ v: null }]);
+    expect(await as('service_role', change('charlies', '1111', '22'))).toMatch(/4 to 12 digits/);
+    expect(await check('charlies', '1111')).toEqual([{ pin_version: before }]);
+
+    expect(await as('service_role', change('charlies', '1111', '2222'))).toEqual([{ v: before + 1 }]);
+    expect(await check('charlies', '1111')).toEqual([]);
+    expect(await check('charlies', '2222')).toEqual([{ pin_version: before + 1 }]);
+    // The other bar had the same PIN and keeps it.
+    expect(await check('velvetbanjo', '1111')).toHaveLength(1);
+  });
+
   it('stores player pictures safely', async () => {
     expect(await as('service_role', `update players set avatar = 'px:4' where id = '${A}'`)).toEqual([]);
     expect(await as('service_role', `update players set avatar = 'https://x.supabase.co/a.jpg' where id = '${A}'`)).toEqual([]);

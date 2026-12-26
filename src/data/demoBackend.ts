@@ -154,9 +154,15 @@ export class DemoBackend implements Backend {
     return { send: (c) => ch?.postMessage(c), close: () => ch?.close() };
   }
 
+  readonly canChangePin = true;
+  /** Demo only: back to the first PIN when the page reloads. */
+  private pin: string = import.meta.env.VITE_DEMO_PIN || '1234';
+  async changePin(current: string, next: string) {
+    if (current !== this.pin) throw new ApiError('That isn’t the current PIN', 403, 'WRONG_PIN');
+    this.pin = next;
+  }
   async login(pin: string) {
-    const expected = import.meta.env.VITE_DEMO_PIN || '1234';
-    if (pin !== expected) throw new ApiError('Wrong PIN', 401);
+    if (pin !== this.pin) throw new ApiError('Wrong PIN', 401);
     session.set('demo', Date.now() + 12 * 3600_000);
   }
   logout() {

@@ -9,6 +9,7 @@ import { nightFacts, nightStep, plural, sortNights, STEPS, type NightStep } from
 import type { Tournament } from '../../../shared/model';
 import { formatDate, todayAtBar } from '../../../shared/util';
 import { BRAND, siteUrl } from '../../../brand';
+import { ChangePinModal } from '../ChangePin';
 import { DemoTools, LinkRequests } from '../HostHome';
 import { useDeleteNight, useReopenCheckIn } from './actions';
 import { HostHeader } from './HostShell';
@@ -24,6 +25,7 @@ export function ControlCenter() {
   const tournaments = useLive(() => backend.listTournaments(), '*');
   const stats = useLive(() => backend.getStatsData(), '*');
   const today = todayAtBar();
+  const [changingPin, setChangingPin] = useState(false);
 
   const open = async () => {
     const t = await run<Tournament>(
@@ -114,6 +116,17 @@ export function ControlCenter() {
                   <Chevron />
                 </Link>
               </li>
+              {backend.canChangePin && (
+                <li>
+                  <button className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left active:bg-surface-2" onClick={() => setChangingPin(true)}>
+                    <span>
+                      <span className="block text-lg font-bold">Host PIN</span>
+                      <span className="block text-muted">Change the PIN hosts sign in with</span>
+                    </span>
+                    <Chevron />
+                  </button>
+                </li>
+              )}
             </ul>
             {demoBackend && (
               <div className="card p-5 mt-4">
@@ -123,6 +136,7 @@ export function ControlCenter() {
           </section>
         </div>
       </div>
+      <ChangePinModal open={changingPin} onClose={() => setChangingPin(false)} />
     </div>
   );
 }

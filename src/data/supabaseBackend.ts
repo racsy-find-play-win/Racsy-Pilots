@@ -39,7 +39,7 @@ export class SupabaseBackend implements Backend {
   }
 
   /** Server endpoint: /.netlify/functions/<name> or <supabase>/functions/v1/racsy/<bar>/<name>. */
-  private fn(name: 'api' | 'checkin' | 'avatar' | 'allbars' | 'host-login') {
+  private fn(name: 'api' | 'checkin' | 'avatar' | 'allbars' | 'host-login' | 'host-pin') {
     return `${this.fnBase}/${name}`;
   }
 
@@ -332,6 +332,29 @@ export class SupabaseBackend implements Backend {
     }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new ApiError(body.error ?? 'Login failed', res.status);
+    session.set(body.token, body.expiresAt);
+  }
+
+  get canChangePin() {
+    return !!this.venue;
+  }
+
+  async changePin(current: string, next: string) {
+    const s = session.current();
+    if (!s) throw new ApiError('Please enter the host PIN again', 401, 'AUTH');
+    let res: Response;
+    try {
+      res = await fetch(this.fn('host-pin'), {
+        method: 'POST',
+        headers: { ...this.fnHeaders, 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` },
+        body: JSON.stringify({ current, next }),
+      });
+    } catch {
+      throw new ApiError('No answer from the server. Try signing in with the new PIN before you change it again.', 0, 'NETWORK');
+    }
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401) session.clear();
+    if (!res.ok) throw new ApiError(body.error ?? `Error ${res.status}`, res.status, body.code);
     session.set(body.token, body.expiresAt);
   }
 

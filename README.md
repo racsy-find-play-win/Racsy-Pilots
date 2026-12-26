@@ -67,6 +67,8 @@ Bars switched to the new host screens run the night from one page, in the same o
 
 The bar's TV page (`/<bar>/tv`) is unchanged and follows the night by itself.
 
+**Host PIN** under **Your bar** changes that bar's PIN (on the first dashboard: **This device → Change host PIN**). It asks for the current PIN, keeps this device signed in, and signs out every other host device at that bar. If a bar forgets its PIN, set a new one in the Supabase SQL editor: `select racsy.set_host_pin('charlies', '<PIN>');`
+
 Each bar has its own switch in its venue row. Set it in the Supabase SQL editor; screens pick it up on the next page load:
 
 ```sql

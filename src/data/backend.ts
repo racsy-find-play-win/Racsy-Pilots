@@ -41,6 +41,10 @@ export interface Backend {
 
   // Host only.
   login(pin: string): Promise<void>;
+  /** False on an old per-bar site, whose PIN is a website setting. */
+  readonly canChangePin: boolean;
+  /** Changes this bar's PIN. This device stays signed in; the others need the new PIN. */
+  changePin(current: string, next: string): Promise<void>;
   logout(): void;
   hasHostSession(): boolean;
   host<T = unknown>(action: HostAction, payload?: unknown): Promise<T>;

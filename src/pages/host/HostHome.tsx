@@ -7,12 +7,14 @@ import { HostCtx, useHostAction } from '../../hooks/host';
 import type { Season, Tournament } from '../../shared/model';
 import { formatDate, todayAtBar } from '../../shared/util';
 import { BRAND, sitePath } from '../../brand';
+import { ChangePinModal } from './ChangePin';
 
 export function HostHome() {
   const navigate = useNavigate();
   const { run, busy } = useHostAction();
   const { logout } = useContext(HostCtx);
   const tournaments = useLive(() => backend.listTournaments(), '*');
+  const [changingPin, setChangingPin] = useState(false);
   const create = async () => {
     const t = await run<Tournament>('createTournament', { date: todayAtBar() });
     if (t) navigate(`/host/t/${t.id}`);
@@ -63,6 +65,11 @@ export function HostHome() {
           <button className="btn-secondary" onClick={logout}>
             Sign out host
           </button>
+          {backend.canChangePin && (
+            <button className="btn-secondary" onClick={() => setChangingPin(true)}>
+              Change host PIN
+            </button>
+          )}
           {demoBackend && <DemoTools />}
         </div>
       </section>
@@ -77,6 +84,7 @@ export function HostHome() {
           </div>
         </section>
       )}
+      <ChangePinModal open={changingPin} onClose={() => setChangingPin(false)} />
     </div>
   );
 }
