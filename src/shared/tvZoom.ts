@@ -95,7 +95,7 @@ export function apply(v: View, c: TvCommand, d: Dims): View {
 
 // ------------------------------------------------------------------ fingers
 // The standard from phones and tablets: zoom = zoom at the start x (finger distance now / finger
-// distance at the start), and the spot between the fingers stays between them. Past a limit the
+// distance at the start), made a little stronger by TOUCH_GAIN, and the spot between the fingers stays between them. Past a limit the
 // view gives a little, then springs back when the fingers lift.
 
 export interface Point {
@@ -103,6 +103,11 @@ export interface Point {
   y: number;
 }
 
+/**
+ * How strongly a pinch on a touch screen counts. 1 is exactly one to one; that felt slow to hosts on
+ * an iPad, so fingers twice as far apart make it 2.8 times as big.
+ */
+export const TOUCH_GAIN = 1.5;
 /** How much the zoom gives past its limits: 1 = not held back, 0 = a hard stop. */
 const ZOOM_GIVE = 0.35;
 /** How much a drag gives past the edge (the figure iPhones and iPads are known for). */

@@ -9,6 +9,7 @@ import {
   panBy,
   pinch,
   settle,
+  TOUCH_GAIN,
   wheelZoom,
   zoomAt,
   ZOOM_STEP,
@@ -163,7 +164,7 @@ export function ZoomableFit({
     return () => window.removeEventListener('keydown', onKey);
   }, [run, tappable]);
 
-  // Touch and mouse: one pointer drags, two pinch. Every move is worked out from where the
+  // Fingers and mouse: one drags, two pinch. Every move is worked out from where the
   // fingers were when the last one went down or up, so the bracket never drifts from under them.
   const pointers = useRef(new Map<number, Point>());
   const start = useRef<{ view: View; mid: Point; spread: number } | null>(null);
@@ -188,36 +189,29 @@ export function ZoomableFit({
   const travel = useRef(0);
   const TAP_SLOP = 8;
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+  /** A finger went down: the first can still be a tap, two never are. */
+  const press = (first: boolean) => {
     if (tappable) {
-      travel.current = pointers.current.size === 0 ? 0 : Infinity;
+      travel.current = first ? 0 : Infinity;
     } else {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       markManual();
       setGesture(true);
-      if (pointers.current.size === 0) {
+      if (first) {
         const now = Date.now();
         if (now - lastTap.current < 300) run({ kind: 'fit' });
         lastTap.current = now;
       }
     }
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     anchor();
   };
-
-  const onPointerMove = (e: React.PointerEvent) => {
-    const map = pointers.current;
-    const prev = map.get(e.pointerId);
-    if (!prev || !start.current) return;
-    map.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  /** The fingers are `moved` pixels on from the last event. False while it can still be a tap. */
+  const move = (moved: number) => {
+    if (!start.current) return false;
     if (tappable) {
       const wasTap = travel.current <= TAP_SLOP;
-      travel.current += Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
-      if (travel.current <= TAP_SLOP) return;
+      travel.current += moved;
+      if (travel.current <= TAP_SLOP) return false;
       if (wasTap) anchor(); // a drag starts here, without a jump
-      const el = e.currentTarget as HTMLElement;
-      if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
       markManual();
       setGesture(true);
     }
@@ -225,12 +219,11 @@ export function ZoomableFit({
     const now = fingers();
     lastMid.current = now.mid;
     moving.current = true;
-    if (map.size === 1) show(drag(from, now.mid.x - mid.x, now.mid.y - mid.y, dimsRef.current));
-    else if (spread > 0) show(pinch(from, now.spread / spread, mid, now.mid, dimsRef.current));
+    if (pointers.current.size === 1) show(drag(from, now.mid.x - mid.x, now.mid.y - mid.y, dimsRef.current));
+    else if (spread > 0) show(pinch(from, (now.spread / spread) ** TOUCH_GAIN, mid, now.mid, dimsRef.current));
+    return true;
   };
-
-  const onPointerUp = (e: React.PointerEvent) => {
-    if (!pointers.current.delete(e.pointerId)) return;
+  const lift = () => {
     if (pointers.current.size > 0) return anchor(); // the other finger carries on as a drag
     start.current = null;
     setGesture(false);
@@ -238,6 +231,68 @@ export function ZoomableFit({
     moving.current = false;
     show(settle(viewRef.current, lastMid.current, dimsRef.current));
   };
+
+  // Mouse. Fingers come through the touch events below instead: on an iPad, pointer events can say
+  // a finger left the box while it's still down on it, which ended a pinch as soon as it began.
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (!tappable) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    press(true);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const prev = pointers.current.get(e.pointerId);
+    if (e.pointerType !== 'mouse' || !prev) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const el = e.currentTarget as HTMLElement;
+    if (move(Math.hypot(e.clientX - prev.x, e.clientY - prev.y)) && !el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && pointers.current.delete(e.pointerId)) lift();
+  };
+
+  // Fingers. Each touch event lists every finger on the screen, so none can get lost on the way.
+  const touch = useRef({ press, move, lift });
+  touch.current = { press, move, lift };
+  useEffect(() => {
+    const o = outer.current;
+    if (!o) return;
+    /** Takes the fingers on the bracket from the event, and says how far the furthest one moved. */
+    const read = (e: TouchEvent) => {
+      const before = pointers.current;
+      const on = [...e.touches].filter((t) => o.contains(t.target as Node) && !(t.target as Element).closest?.('[data-zoom-controls]'));
+      pointers.current = new Map(on.map((t) => [t.identifier, { x: t.clientX, y: t.clientY }]));
+      return Math.max(0, ...on.map((t) => Math.hypot(t.clientX - (before.get(t.identifier)?.x ?? t.clientX), t.clientY - (before.get(t.identifier)?.y ?? t.clientY))));
+    };
+    const onStart = (e: TouchEvent) => {
+      const had = pointers.current.size;
+      read(e);
+      const has = pointers.current.size;
+      if (has > had) touch.current.press(has === 1);
+      // Two fingers belong to the bracket alone, never to the page's own zoom.
+      if (has > 1 && e.cancelable) e.preventDefault();
+    };
+    const onMove = (e: TouchEvent) => {
+      if (pointers.current.size === 0) return;
+      if (touch.current.move(read(e)) && e.cancelable) e.preventDefault();
+    };
+    const onEnd = (e: TouchEvent) => {
+      const had = pointers.current.size;
+      read(e);
+      if (pointers.current.size < had) touch.current.lift();
+    };
+    const opts = { passive: false };
+    o.addEventListener('touchstart', onStart, opts);
+    o.addEventListener('touchmove', onMove, opts);
+    o.addEventListener('touchend', onEnd);
+    o.addEventListener('touchcancel', onEnd);
+    return () => {
+      o.removeEventListener('touchstart', onStart);
+      o.removeEventListener('touchmove', onMove);
+      o.removeEventListener('touchend', onEnd);
+      o.removeEventListener('touchcancel', onEnd);
+    };
+  }, []);
 
   // Trackpad and mouse wheel. These need non-passive listeners to stop the page from moving instead.
   useEffect(() => {
@@ -336,7 +391,7 @@ export function ZoomableFit({
       )}
       {controls && (
         // Its own taps: never the start of a drag, never blocked by one.
-        <div className="absolute bottom-3 right-3 flex gap-2" onPointerDown={(e) => { e.stopPropagation(); travel.current = 0; }}>
+        <div data-zoom-controls className="absolute bottom-3 right-3 flex gap-2" onPointerDown={(e) => { e.stopPropagation(); travel.current = 0; }}>
           {controls(run)}
         </div>
       )}
