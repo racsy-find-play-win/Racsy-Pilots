@@ -124,7 +124,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), brandPlugin(brandId, shared, process.env.RACSY_FORWARD_TO ?? env.RACSY_FORWARD_TO, process.env.URL ?? env.URL)],
     server: { host: true },
     test: {
-      include: ['src/**/*.test.ts', 'netlify/**/*.test.ts', 'supabase/**/*.test.ts', 'server/**/*.test.ts'],
+      include: ['src/**/*.test.{ts,tsx}', 'netlify/**/*.test.ts', 'supabase/**/*.test.ts', 'server/**/*.test.ts'],
     },
   };
 });

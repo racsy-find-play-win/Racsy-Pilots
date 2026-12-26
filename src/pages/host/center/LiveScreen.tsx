@@ -431,7 +431,7 @@ function LateModal({ open, onClose, t, host, refresh }: { open: boolean; onClose
       {blocked ? (
         <div className="space-y-4">
           <p className="text-lg font-bold">There’s no free spot left tonight.</p>
-          <p className="text-muted">A late player needs a free pass that hasn’t been used yet. Adding someone now would change games already played.</p>
+          <p className="text-muted">A late player needs a bye that hasn’t been used yet. Adding someone now would change games already played.</p>
           <button className="btn-primary btn-lg w-full" onClick={onClose}>
             OK
           </button>

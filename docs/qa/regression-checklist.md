@@ -38,7 +38,8 @@ come back unnoticed.
 - [ ] Tapping a winner asks first ("Yes, record it"); Cancel records nothing
 - [ ] Live: Undo, Move up, Play now, no-show, late check-in, Change tables, Full screen
 - [ ] On an iPad, Live and Up next scroll in their own window beside the bracket; the bracket and the last result with Undo stay put
-- [ ] Bracket drags with one finger and pinches with two on an iPad, and a drag never opens a game
+- [ ] Bracket drags with one finger and pinches with two on an iPad, stays under the fingers, gives a little at the limits and springs back; a drag never opens a game
+- [ ] On a Mac trackpad a pinch zooms the bracket at the same rate, and two fingers move it (Ctrl or Cmd + wheel zooms with a mouse)
 - [ ] Bars without the switch still get the first dashboard, unchanged
 
 ## Check-in

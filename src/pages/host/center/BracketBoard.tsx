@@ -34,6 +34,7 @@ export function BracketBoard({
     <ZoomableFit
       className="h-full w-full"
       maxScale={1.15}
+      topScale={2}
       tappable
       follow={{ selector: '[data-playing]', key: state.onTable.join(','), min: 0.62 }}
       controls={(run) => (
@@ -150,8 +151,6 @@ function Game({ p, state, name, onGame, preview }: { p: Placed; state: BracketSt
     <span className="text-sky">{state.settings.tables > 1 ? `First on table ${m.table}` : 'First game'}</span>
   ) : next ? (
     <span className="text-sky">Up next</span>
-  ) : free ? (
-    <span className="text-muted">Free pass</span>
   ) : m.kind === 'walkover' ? (
     <span className="text-muted">Didn’t show</span>
   ) : p.def.bracket === 'GF' ? (
@@ -171,7 +170,7 @@ function Game({ p, state, name, onGame, preview }: { p: Placed; state: BracketSt
           won ? 'font-black text-ink' : lost ? 'text-muted' : id && id !== BYE ? 'font-semibold text-ink' : 'text-faint text-xs'
         }`}
       >
-        <span className="truncate">{id === BYE ? 'Free pass' : id ? name(id) : sourceLabel(m.def.sources[i], state, name)}</span>
+        <span className="truncate">{id === BYE ? 'Bye' : id ? name(id) : sourceLabel(m.def.sources[i], state, name)}</span>
         {won && <span className="text-felt text-sm" aria-label="won">✓</span>}
         {gone && !won && <span className="text-danger text-[11px] font-bold">left</span>}
       </span>

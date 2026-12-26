@@ -78,7 +78,7 @@ export function ReviewMatches({ t, refresh }: { t: LiveTournament; refresh: () =
 
   const slot = (seed: number) => {
     const id = ids[seed - 1];
-    if (!id) return <div className="min-h-13 rounded-xl border border-dashed border-line px-4 flex items-center text-muted">Free pass to round 2</div>;
+    if (!id) return <div className="min-h-13 rounded-xl border border-dashed border-line px-4 flex items-center text-muted">Bye</div>;
     const on = picked === id;
     return (
       <button

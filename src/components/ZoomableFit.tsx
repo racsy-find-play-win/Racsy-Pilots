@@ -1,10 +1,30 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { apply, clamp, FIT, FOLLOW_PAUSE_MS, followView, panBy, zoomAt, ZOOM_STEP, type Dims, type TvCommand, type View } from '../shared/tvZoom';
+import {
+  apply,
+  clamp,
+  drag,
+  FIT,
+  FOLLOW_PAUSE_MS,
+  followView,
+  panBy,
+  pinch,
+  settle,
+  wheelZoom,
+  zoomAt,
+  ZOOM_STEP,
+  type Dims,
+  type Point,
+  type TvCommand,
+  type View,
+} from '../shared/tvZoom';
+
+/** Safari's own pinch event, for a Mac trackpad. */
+type PinchEvent = Event & { scale: number; clientX: number; clientY: number };
 
 /**
  * Fits its content in the box (the whole bracket by default), and the view
  * can be zoomed and panned: pinch and drag on a touch screen (a mirrored iPad),
- * mouse wheel and drag, the keyboard or a TV remote (+ / − / arrows / 0), and
+ * trackpad or mouse wheel and drag, the keyboard or a TV remote (+ / − / arrows / 0), and
  * commands from the host's phone through `subscribe`. Double-tap fits again.
  * Only this box moves; whatever sits beside it stays put.
  *
@@ -15,6 +35,7 @@ import { apply, clamp, FIT, FOLLOW_PAUSE_MS, followView, panBy, zoomAt, ZOOM_STE
 export function ZoomableFit({
   children,
   maxScale = 1.6,
+  topScale,
   className = '',
   subscribe,
   follow,
@@ -22,14 +43,18 @@ export function ZoomableFit({
   controls,
 }: {
   children: ReactNode;
+  /** The largest the content is shown when fitted. */
   maxScale?: number;
+  /** The largest it can be zoomed to, as a multiple of its own size. Without it, up to 5 times the fitted size. */
+  topScale?: number;
   className?: string;
   subscribe?: (cb: (cmd: TvCommand) => void) => () => void;
   /** `min`: the scale the content has to fit at before it counts as readable (default 1, for a TV across the room). */
   follow?: { selector: string; key: string; min?: number };
   /**
    * The content has things to tap (the host's bracket): a short tap reaches them, a drag or pinch
-   * moves the view, and the keyboard and double-tap are left alone.
+   * moves the view, and the keyboard and double-tap are left alone. Two fingers on a trackpad move
+   * it too, and a pinch there (or Ctrl or Cmd with the wheel) zooms.
    */
   tappable?: boolean;
   /** Extra buttons over the bottom-right corner, given the zoom commands. */
@@ -42,6 +67,13 @@ export function ZoomableFit({
   const [gesture, setGesture] = useState(false);
   const dimsRef = useRef(dims);
   dimsRef.current = dims;
+  // The view as of the last event, which can be ahead of the last render.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const show = useCallback((v: View) => {
+    viewRef.current = v;
+    setView(v);
+  }, []);
 
   useLayoutEffect(() => {
     const o = outer.current;
@@ -53,7 +85,8 @@ export function ZoomableFit({
       if (!w || !h) return;
       const W = o.clientWidth;
       const H = o.clientHeight;
-      const next = { W, H, w, h, base: Math.min(W / w, H / h, maxScale) };
+      const base = Math.min(W / w, H / h, maxScale);
+      const next = { W, H, w, h, base, max: topScale && topScale / base };
       setDims(next);
       setView((v) => clamp(v, next));
     };
@@ -62,7 +95,7 @@ export function ZoomableFit({
     ro.observe(o);
     ro.observe(i);
     return () => ro.disconnect();
-  }, [maxScale]);
+  }, [maxScale, topScale]);
 
   // Following the match on the table (big fields only), unless someone zoomed or panned by hand lately.
   const manualUntil = useRef(0);
@@ -99,9 +132,9 @@ export function ZoomableFit({
   const run = useCallback(
     (cmd: TvCommand) => {
       markManual();
-      setView((v) => apply(v, cmd, dimsRef.current));
+      show(apply(viewRef.current, cmd, dimsRef.current));
     },
-    [markManual],
+    [markManual, show],
   );
 
   // Remote commands from the host.
@@ -130,12 +163,24 @@ export function ZoomableFit({
     return () => window.removeEventListener('keydown', onKey);
   }, [run, tappable]);
 
-  // Touch and mouse: one pointer drags, two pinch.
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  // Touch and mouse: one pointer drags, two pinch. Every move is worked out from where the
+  // fingers were when the last one went down or up, so the bracket never drifts from under them.
+  const pointers = useRef(new Map<number, Point>());
+  const start = useRef<{ view: View; mid: Point; spread: number } | null>(null);
+  const lastMid = useRef<Point>({ x: 0, y: 0 });
+  /** The fingers have moved the view since they went down, so it may need to spring back. */
+  const moving = useRef(false);
   const lastTap = useRef(0);
-  const fromCenter = (x: number, y: number) => {
+  const fromCenter = (x: number, y: number): Point => {
     const r = outer.current!.getBoundingClientRect();
     return { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 };
+  };
+  const fingers = () => {
+    const [a, b = a] = [...pointers.current.values()];
+    return { mid: fromCenter((a.x + b.x) / 2, (a.y + b.y) / 2), spread: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
+  const anchor = () => {
+    start.current = { view: viewRef.current, ...fingers() };
   };
 
   // tappable: how far the fingers have moved since the first one went down. Past a few pixels
@@ -146,72 +191,111 @@ export function ZoomableFit({
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (tappable) {
-      if (pointers.current.size === 0) travel.current = 0;
-      else travel.current = Infinity;
-      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      return;
+      travel.current = pointers.current.size === 0 ? 0 : Infinity;
+    } else {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      markManual();
+      setGesture(true);
+      if (pointers.current.size === 0) {
+        const now = Date.now();
+        if (now - lastTap.current < 300) run({ kind: 'fit' });
+        lastTap.current = now;
+      }
     }
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    markManual();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    setGesture(true);
-    if (pointers.current.size === 1) {
-      const now = Date.now();
-      if (now - lastTap.current < 300) run({ kind: 'fit' });
-      lastTap.current = now;
-    }
+    anchor();
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const map = pointers.current;
     const prev = map.get(e.pointerId);
-    if (!prev) return;
-    const d = dimsRef.current;
+    if (!prev || !start.current) return;
+    map.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (tappable) {
+      const wasTap = travel.current <= TAP_SLOP;
       travel.current += Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
-      if (travel.current <= TAP_SLOP) {
-        map.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        return;
-      }
+      if (travel.current <= TAP_SLOP) return;
+      if (wasTap) anchor(); // a drag starts here, without a jump
       const el = e.currentTarget as HTMLElement;
       if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
       markManual();
       setGesture(true);
     }
-    if (map.size === 1) {
-      setView((v) => panBy(v, e.clientX - prev.x, e.clientY - prev.y, d));
-    } else if (map.size === 2) {
-      const [other] = [...map.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
-      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
-      const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
-      if (before > 0) {
-        const mid = fromCenter((e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
-        const midBefore = fromCenter((prev.x + other.x) / 2, (prev.y + other.y) / 2);
-        setView((v) => panBy(zoomAt(v, after / before, mid.x, mid.y, d), mid.x - midBefore.x, mid.y - midBefore.y, d));
-      }
-    }
-    map.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const { view: from, mid, spread } = start.current;
+    const now = fingers();
+    lastMid.current = now.mid;
+    moving.current = true;
+    if (map.size === 1) show(drag(from, now.mid.x - mid.x, now.mid.y - mid.y, dimsRef.current));
+    else if (spread > 0) show(pinch(from, now.spread / spread, mid, now.mid, dimsRef.current));
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size === 0) setGesture(false);
+    if (!pointers.current.delete(e.pointerId)) return;
+    if (pointers.current.size > 0) return anchor(); // the other finger carries on as a drag
+    start.current = null;
+    setGesture(false);
+    if (!moving.current) return;
+    moving.current = false;
+    show(settle(viewRef.current, lastMid.current, dimsRef.current));
   };
 
-  // Wheel needs a non-passive listener to stop the page from scrolling.
+  // Trackpad and mouse wheel. These need non-passive listeners to stop the page from moving instead.
   useEffect(() => {
     const o = outer.current;
     if (!o) return;
+    let idle = 0;
     const onWheel = (e: WheelEvent) => {
+      const d = dimsRef.current;
+      const v = viewRef.current;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? d.H : 1;
+      const [dx, dy] = [e.deltaX * unit, e.deltaY * unit];
+      const zooming = e.ctrlKey || e.metaKey;
+      const p = fromCenter(e.clientX, e.clientY);
+      const next = zooming ? zoomAt(v, wheelZoom(dy), p.x, p.y, d) : tappable ? panBy(v, -dx, -dy, d) : zoomAt(v, Math.pow(ZOOM_STEP, -dy / 200), p.x, p.y, d);
+      // Nothing left to move that way: let the page scroll. A pinch must never zoom the page.
+      if (!zooming && tappable && next.x === v.x && next.y === v.y) return;
       e.preventDefault();
       markManual();
-      const p = fromCenter(e.clientX, e.clientY);
-      const factor = Math.pow(ZOOM_STEP, -e.deltaY / 200);
-      setView((v) => zoomAt(v, factor, p.x, p.y, dimsRef.current));
+      // Straight to the new view: easing each of these small steps is what makes a zoom lag.
+      setGesture(true);
+      show(next);
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => pointers.current.size === 0 && setGesture(false), 160);
     };
-    o.addEventListener('wheel', onWheel, { passive: false });
-    return () => o.removeEventListener('wheel', onWheel);
-  }, [markManual]);
+    // Safari on a Mac. On an iPad the same events come with the fingers above, which already do the work.
+    let from: { view: View; mid: Point } | null = null;
+    const onPinchStart = (e: Event) => {
+      e.preventDefault();
+      const { clientX, clientY } = e as PinchEvent;
+      from = pointers.current.size === 0 ? { view: viewRef.current, mid: fromCenter(clientX, clientY) } : null;
+    };
+    const onPinch = (e: Event) => {
+      e.preventDefault();
+      if (!from || pointers.current.size > 0) return;
+      markManual();
+      setGesture(true);
+      show(pinch(from.view, (e as PinchEvent).scale, from.mid, from.mid, dimsRef.current));
+    };
+    const onPinchEnd = (e: Event) => {
+      e.preventDefault();
+      if (!from) return;
+      setGesture(false);
+      show(settle(viewRef.current, from.mid, dimsRef.current));
+      from = null;
+    };
+    const opts = { passive: false };
+    o.addEventListener('wheel', onWheel, opts);
+    o.addEventListener('gesturestart', onPinchStart, opts);
+    o.addEventListener('gesturechange', onPinch, opts);
+    o.addEventListener('gestureend', onPinchEnd, opts);
+    return () => {
+      window.clearTimeout(idle);
+      o.removeEventListener('wheel', onWheel);
+      o.removeEventListener('gesturestart', onPinchStart);
+      o.removeEventListener('gesturechange', onPinch);
+      o.removeEventListener('gestureend', onPinchEnd);
+    };
+  }, [markManual, show, tappable]);
 
   const scale = dims.base * view.z;
   const zoomed = view.z > 1.01 && !following;
@@ -240,7 +324,7 @@ export function ZoomableFit({
     >
       <div
         ref={inner}
-        className={`absolute left-1/2 top-1/2 origin-center ${gesture ? '' : 'transition-transform duration-300 ease-out'}`}
+        className={`absolute left-1/2 top-1/2 origin-center ${gesture ? 'will-change-transform' : 'transition-transform duration-300 ease-out'}`}
         style={{ transform: `translate(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px)) scale(${scale})`, width: 'max-content' }}
       >
         {children}
