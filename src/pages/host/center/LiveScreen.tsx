@@ -20,7 +20,7 @@ import { BackToCenter, TopRow } from './HostShell';
 type HostData = ReturnType<typeof useHostData>;
 /** Sideways, the bracket and the games window are the same height, so the page itself stays put. */
 const PANEL_HEIGHT = 'lg:h-[calc(100dvh-13rem)] lg:min-h-96';
-/** The games window: a fixed frame on an iPad. A phone has no room for one, so there the page scrolls. */
+/** The games window: a fixed frame on an iPad. A phone has no room for one, so there only Up next scrolls by itself. */
 const GAMES_WINDOW = 'md:rounded-2xl md:border md:border-line md:overflow-hidden md:max-h-[max(40dvh,20rem)] lg:max-h-none';
 /** A list's heading stays at the top of the games window while its list scrolls under it. */
 const STICKY_HEAD = 'md:sticky md:top-0 md:z-10 bg-bg py-2';
@@ -198,7 +198,7 @@ export function LiveScreen({ t, host, refresh }: { t: LiveTournament; host: Host
                   <div className={`flex items-center min-h-15 ${STICKY_HEAD}`}>
                     <h2 className="text-xl font-black">Up next ({state.upNext.length})</h2>
                   </div>
-                  <ul className="card divide-y divide-line overflow-hidden">
+                  <ul className="card divide-y divide-line overflow-hidden max-md:max-h-96 max-md:overflow-y-auto">
                     {state.upNext.map((id, i) => (
                       <li key={id} className="flex items-center gap-2 pl-4 pr-3">
                         <button className="flex-1 min-w-0 py-3 text-left font-bold leading-tight active:opacity-60" onClick={() => setGame(id)}>
