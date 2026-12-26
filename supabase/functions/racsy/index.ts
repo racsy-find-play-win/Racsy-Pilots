@@ -200,11 +200,11 @@ else if (!X)
   }
 var g = structuredClone(w[O]);
 L?.VITE_HOST_FLOW === "center" && (g.hostFlow = "center");
-var Ce = "", Ae = () => g.hostFlow === "center";
-function Re() {
-  Ae() && (g.secondBracket = "Second chance"), Ce = Y(g);
+var Ce = "", Re = () => g.hostFlow === "center";
+function Ae() {
+  Re() && (g.secondBracket = "Second chance"), Ce = Y(g);
 }
-Re();
+Ae();
 
 // src/engine/structure.ts
 var E = 4, F = 64;
@@ -267,14 +267,14 @@ function Z(r, e = "double") {
     index: 1,
     sources: [{ kind: "winner", match: y(t, 1) }, { kind: "winner", match: S(a, 1) }]
   });
-  let c = ["W1", "L1"];
+  let u = ["W1", "L1"];
   for (let d = 2; d <= t; d++)
-    c.push(`W${d}`, `L${2 * d - 2}`), 2 * d - 1 <= a && c.push(`L${2 * d - 1}`);
-  n || c.push("GF1", "GF2");
-  let u = (d) => {
+    u.push(`W${d}`, `L${2 * d - 2}`), 2 * d - 1 <= a && u.push(`L${2 * d - 1}`);
+  n || u.push("GF1", "GF2");
+  let c = (d) => {
     let h = d.bracket === "GF" ? d.id : `${d.bracket}${d.round}`;
-    return c.indexOf(h) * 1e3 + d.index;
-  }, o = s.sort((d, h) => u(d) - u(h)).map((d, h) => ({ ...d, order: h + 1 }));
+    return u.indexOf(h) * 1e3 + d.index;
+  }, o = s.sort((d, h) => c(d) - c(h)).map((d, h) => ({ ...d, order: h + 1 }));
   return {
     size: r,
     format: e,
@@ -354,9 +354,9 @@ var $ = class {
           this.decide(n, a === p ? s : a, "bye", null), e = !0;
           continue;
         }
-        let i = this.withdrawn.has(a), c = this.withdrawn.has(s);
-        if (i || c) {
-          this.decide(n, i && !c ? s : a, "walkover", null), e = !0;
+        let i = this.withdrawn.has(a), u = this.withdrawn.has(s);
+        if (i || u) {
+          this.decide(n, i && !u ? s : a, "walkover", null), e = !0;
           continue;
         }
         n.status = "ready", n.readyAt === null && (n.readyAt = this.step);
@@ -426,8 +426,8 @@ var $ = class {
       if (this.step++, e.now) {
         let a = this.tables.indexOf(void 0);
         if (a === -1) {
-          a = 0, this.tables.forEach((i, c) => {
-            this.matches[i].assignedAt > this.matches[this.tables[a]].assignedAt && (a = c);
+          a = 0, this.tables.forEach((i, u) => {
+            this.matches[i].assignedAt > this.matches[this.tables[a]].assignedAt && (a = u);
           });
           let s = this.matches[this.tables[a]];
           s.table = null, s.boost = ++this.boostSeq;
@@ -490,13 +490,13 @@ function v(r) {
   for (let o of Object.values(i))
     n === o.id ? o.status = "champion" : o.losses >= s || n && o.losses >= 1 ? o.status = "eliminated" : o.status = o.losses === 0 ? "winners" : "losers", o.status === "eliminated" && !o.eliminatedIn && (o.eliminatedIn = e.finalMatch().id);
   n && Oe(e, i, n);
-  let c = e.tables.filter((o) => o !== void 0), u = e.queue().filter((o) => o.table === null).map((o) => o.id);
+  let u = e.tables.filter((o) => o !== void 0), c = e.queue().filter((o) => o.table === null).map((o) => o.id);
   return {
     structure: e.structure,
     matches: a,
     players: i,
-    onTable: c,
-    upNext: u,
+    onTable: u,
+    upNext: c,
     champion: n,
     complete: n !== null,
     invalidEvents: t,
@@ -511,30 +511,30 @@ function Ne(r, e) {
     if (!a && !s) continue;
     let i = a ? "winner" : "loser";
     return r.structure.matches.find(
-      (u) => r.matches[u.id].active && u.sources.some((o) => o.kind === i && o.match === n.id)
+      (c) => r.matches[c.id].active && c.sources.some((o) => o.kind === i && o.match === n.id)
     )?.id ?? null;
   }
   return null;
 }
 function Oe(r, e, t) {
-  let n = /* @__PURE__ */ new Set(), a = 1, s = (c) => {
-    let u = c.filter((o) => !n.has(o));
-    for (let o of u)
+  let n = /* @__PURE__ */ new Set(), a = 1, s = (u) => {
+    let c = u.filter((o) => !n.has(o));
+    for (let o of c)
       e[o].place = a, n.add(o);
-    a += u.length;
+    a += c.length;
   };
   s([t]);
   let i = r.finalMatch();
   if (i.loser && i.loser !== p && s([i.loser]), r.single) {
-    for (let c = r.structure.winnersRounds - 1; c >= 1; c--)
+    for (let u = r.structure.winnersRounds - 1; u >= 1; u--)
       s(
-        r.structure.matches.filter((u) => u.bracket === "W" && u.round === c).map((u) => r.matches[u.id].loser).filter((u) => !!u && u !== p)
+        r.structure.matches.filter((c) => c.bracket === "W" && c.round === u).map((c) => r.matches[c.id].loser).filter((c) => !!c && c !== p)
       );
     return;
   }
-  for (let c = r.structure.losersRounds; c >= 1; c--) {
-    let u = r.structure.matches.filter((o) => o.bracket === "L" && o.round === c).map((o) => r.matches[o.id].loser).filter((o) => !!o && o !== p);
-    s(u);
+  for (let u = r.structure.losersRounds; u >= 1; u--) {
+    let c = r.structure.matches.filter((o) => o.bracket === "L" && o.round === u).map((o) => r.matches[o.id].loser).filter((o) => !!o && o !== p);
+    s(c);
   }
 }
 function te(r, e) {
@@ -542,43 +542,43 @@ function te(r, e) {
   return n ? n.reason : null;
 }
 function U(r, e, t) {
-  let n = r.events.findIndex((u) => u.type === "result" && u.matchId === e);
+  let n = r.events.findIndex((c) => c.type === "result" && c.matchId === e);
   if (n === -1) throw new Error(`No recorded result for ${e}`);
   let a = r.events[n], i = v({ ...r, events: r.events.slice(0, n) }).matches[e];
   if (t !== i.players[0] && t !== i.players[1])
     throw new Error(`That player is not in ${e}`);
   if (t === a.winner) return { events: r.events, dropped: [] };
-  let c = [...r.events];
-  return c[n] = { type: "result", matchId: e, winner: t }, Le({ ...r, events: c });
+  let u = [...r.events];
+  return u[n] = { type: "result", matchId: e, winner: t }, Le({ ...r, events: u });
 }
 function Le(r) {
   let e = [...r.events], t = e.map((a, s) => s), n = [];
   for (; ; ) {
     let s = v({ ...r, events: e }).invalidEvents[0];
     if (!s) return { events: e, dropped: n };
-    n.push({ index: t[s.index], event: s.event, reason: s.reason }), e = e.filter((i, c) => c !== s.index), t.splice(s.index, 1);
+    n.push({ index: t[s.index], event: s.event, reason: s.reason }), e = e.filter((i, u) => u !== s.index), t.splice(s.index, 1);
   }
 }
 function ne(r, e) {
   if (r.seeds.includes(e)) return "That player is already in the tournament";
-  let t = r.events.some((u) => u.type === "result"), n = [...r.seeds, e];
+  let t = r.events.some((c) => c.type === "result"), n = [...r.seeds, e];
   if (!t) return null;
   if (C(n.length) !== C(r.seeds.length))
     return "The bracket is full. A new player would need a bigger bracket, which would change results already played.";
   let a = v(r), s = v({ ...r, seeds: n });
   if (s.invalidEvents.length)
     return "Too late: the bye slot this player would take has already been played through.";
-  for (let [u, o] of Object.entries(a.matches)) {
+  for (let [c, o] of Object.entries(a.matches)) {
     if (o.status !== "done" || o.kind !== "normal") continue;
-    let d = s.matches[u];
+    let d = s.matches[c];
     if (d.players[0] !== o.players[0] || d.players[1] !== o.players[1] || d.winner !== o.winner)
       return "Too late: adding a player now would change matches already played.";
   }
   let i = a.structure.matches.find(
-    (u) => u.sources.some((o) => o.kind === "seed" && o.seed === n.length)
-  ), c = s.matches[i.id].players.find((u) => u !== e);
-  return c && c !== p && Object.values(a.matches).some(
-    (o) => o.status === "done" && o.kind === "normal" && o.players.includes(c) && o.id !== i.id
+    (c) => c.sources.some((o) => o.kind === "seed" && o.seed === n.length)
+  ), u = s.matches[i.id].players.find((c) => c !== e);
+  return u && u !== p && Object.values(a.matches).some(
+    (o) => o.status === "done" && o.kind === "normal" && o.players.includes(u) && o.id !== i.id
   ) ? "Too late: the player with the bye has already played their next match." : null;
 }
 
@@ -597,7 +597,7 @@ function ae(r) {
 function k(r) {
   return r.replace(/\s+/g, " ").trim();
 }
-function A(r) {
+function R(r) {
   return r.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
@@ -613,7 +613,7 @@ function $e(r, e = { weekday: "short", month: "short", day: "numeric", year: "nu
 function q(r, e = g.eventShort) {
   return `${e} \xB7 ${$e(r, { month: "short", day: "numeric" })}`;
 }
-function R() {
+function A() {
   return globalThis.crypto.randomUUID();
 }
 function G(r) {
@@ -655,11 +655,11 @@ var B = class {
     let t = k(e.name ?? "");
     if (!t) throw new l("Enter a name");
     if (t.length > 40) throw new l("Name is too long (40 characters max)");
-    let n = A(t);
+    let n = R(t);
     if (!n) throw new l("Name needs at least one letter or number");
     let a = (await this.store.listPlayers()).find((i) => i.name_key === n);
     if (a) throw new l(`"${a.display_name}" is already a player. Pick them from the list instead.`, 409, "DUPLICATE");
-    let s = { id: R(), display_name: t, name_key: n, created_at: this.now() };
+    let s = { id: A(), display_name: t, name_key: n, created_at: this.now() };
     return await this.store.insertPlayer(s), s;
   }
   async updatePlayer(e) {
@@ -669,7 +669,7 @@ var B = class {
       let n = k(e.name);
       if (!n) throw new l("Enter a name");
       if (n.length > 40) throw new l("Name is too long (40 characters max)");
-      let a = A(n), s = (await this.store.listPlayers()).find((i) => i.name_key === a && i.id !== t.id);
+      let a = R(n), s = (await this.store.listPlayers()).find((i) => i.name_key === a && i.id !== t.id);
       if (s) throw new l(`"${s.display_name}" already exists`, 409, "DUPLICATE");
       await this.store.updatePlayer(t.id, { display_name: n, name_key: a });
     }
@@ -684,7 +684,7 @@ var B = class {
     let t = e.date || se(this.opts.now?.());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new l("Invalid date");
     let n = {
-      id: R(),
+      id: A(),
       date: t,
       name: k(e.name ?? "") || q(t, this.opts.eventShort),
       status: "draft",
@@ -761,7 +761,7 @@ var B = class {
     if (e.playerId) {
       if (n = await this.store.getPlayer(e.playerId), !n) throw new l("Player not found", 404);
     } else {
-      let s = A(k(e.name ?? "")), i = s ? (await this.store.listPlayers()).find((c) => c.name_key === s) : void 0;
+      let s = R(k(e.name ?? "")), i = s ? (await this.store.listPlayers()).find((u) => u.name_key === s) : void 0;
       if (i)
         throw new l(`"${i.display_name}" is already on the list of players. Search for your name and tap it instead.`, 409, "DUPLICATE");
       n = await this.createPlayer({ name: e.name ?? "" });
@@ -801,31 +801,21 @@ var B = class {
     await this.store.updateEntrant(t.id, e.playerId, { paid: !!e.paid }), await this.touch(t.id);
   }
   /**
-   * Marks several players paid at once: the ones the host was shown, so a phone check-in that lands
-   * meanwhile isn't marked paid by mistake. Anyone no longer on the list is skipped.
-   */
-  async setPaidMany(e) {
-    let t = await this.mustGetTournament(e.tournamentId);
-    if (t.status !== "draft") throw new l("The tournament has already started");
-    if (t.settings.bracketMade) throw new l("The bracket is already made. Go back to check-in to change who is playing.", 409, "BRACKET_MADE");
-    if (!Array.isArray(e.playerIds)) throw new l("Pick who paid");
-    let n = new Set(e.playerIds), a = (await this.store.listEntrants(t.id)).filter((s) => !s.paid && n.has(s.player_id));
-    await Promise.all(a.map((s) => this.store.updateEntrant(t.id, s.player_id, { paid: !0 }))), await this.touch(t.id);
-  }
-  /**
    * Closes check-in and draws the bracket at random from the paid players, for the host to review.
    * Players who haven't paid stay on the check-in list (behind everyone else) until the start.
+   * `markPaid` marks the players the host was shown as paid in the same step, so a phone check-in
+   * that lands meanwhile isn't marked paid by mistake.
    */
   async makeBracket(e) {
     let t = await this.mustGetTournament(e.tournamentId);
     if (t.status !== "draft") throw new l("The tournament has already started");
-    let n = await this.store.listEntrants(t.id), a = n.filter((i) => i.paid);
-    if (a.length < E) throw new l(`Need at least ${E} paid players to make the bracket`);
+    let n = await this.store.listEntrants(t.id), a = new Set(Array.isArray(e.markPaid) ? e.markPaid : []), s = (c) => !!c.paid || a.has(c.player_id), i = n.filter(s);
+    if (i.length < E) throw new l(`Need at least ${E} paid players to make the bracket`);
     await this.store.updateTournament(t.id, {
       settings: j({ ...t.settings, format: e.format, tables: e.tables, grandFinalReset: !0, randomSeeding: !1, bracketMade: !0 })
     });
-    let s = [...G(a), ...n.filter((i) => !i.paid)];
-    await Promise.all(s.map((i, c) => this.store.updateEntrant(t.id, i.player_id, { seed: c + 1 }))), await this.touch(t.id);
+    let u = [...G(i), ...n.filter((c) => !s(c))];
+    await Promise.all(u.map((c, o) => this.store.updateEntrant(t.id, c.player_id, { seed: o + 1, ...!c.paid && s(c) ? { paid: !0 } : {} }))), await this.touch(t.id);
   }
   /** Back to check-in from the review. The draw is dropped; a new one is made next time. */
   async backToCheckIn(e) {
@@ -854,7 +844,7 @@ var B = class {
     if (n.length - a.length < E) throw new l(`Need at least ${E} players to start`);
     if (a.length && (await Promise.all(a.map((s) => this.store.deleteEntrant(t.id, s.player_id))), n = n.filter((s) => s.paid)), t.settings.randomSeeding && !t.settings.bracketMade) {
       let s = G(n.map((i) => i.player_id));
-      await Promise.all(s.map((i, c) => this.store.updateEntrant(t.id, i, { seed: c + 1 })));
+      await Promise.all(s.map((i, u) => this.store.updateEntrant(t.id, i, { seed: u + 1 })));
     } else
       await this.renumber(t.id);
     await this.store.updateTournament(t.id, { status: "live", started_at: this.now() }), await this.sync(t.id);
@@ -924,7 +914,7 @@ var B = class {
     return { dropped: ie(() => U(n, e.matchId, e.winner)).dropped.map((s) => s.event), expectedEvents: n.events.length };
   }
   async correctResult(e) {
-    let { input: t } = await this.liveInput(e.tournamentId, e.expectedEvents), n = ie(() => U(t, e.matchId, e.winner)), a = t.events.findIndex((i, c) => i !== n.events[c]);
+    let { input: t } = await this.liveInput(e.tournamentId, e.expectedEvents), n = ie(() => U(t, e.matchId, e.winner)), a = t.events.findIndex((i, u) => i !== n.events[u]);
     if (a === -1 && n.events.length === t.events.length) return { dropped: [] };
     let s = a === -1 ? n.events.length : a;
     return await this.store.writeEvents(e.tournamentId, t.events.length, s, n.events.slice(s)), await this.sync(e.tournamentId), { dropped: n.dropped.map((i) => i.event) };
@@ -935,28 +925,28 @@ var B = class {
    */
   async sync(e) {
     let t = await this.mustGetTournament(e), n = await this.store.listEntrants(t.id), a = await this.engineInput(t, n), s = v(a), i = [];
-    for (let u of s.structure.matches) {
-      let o = s.matches[u.id];
+    for (let c of s.structure.matches) {
+      let o = s.matches[c.id];
       !o.active || o.status !== "done" || o.kind === "bye" || !o.winner || !o.loser || o.winner === p || o.loser === p || i.push({
         tournament_id: t.id,
         match_id: o.id,
-        bracket: u.bracket,
-        round: u.round,
+        bracket: c.bracket,
+        round: c.round,
         winner_id: o.winner,
         loser_id: o.loser,
         kind: o.kind === "normal" ? "normal" : "walkover",
-        seq: o.eventIndex ?? u.order + 1e4
+        seq: o.eventIndex ?? c.order + 1e4
       });
     }
-    i.sort((u, o) => u.seq - o.seq).forEach((u, o) => u.seq = o + 1), await this.store.replaceMatches(t.id, i), await Promise.all(
-      n.map((u) => {
-        let o = s.complete ? s.players[u.player_id]?.place ?? null : null;
-        return u.final_place !== o ? this.store.updateEntrant(t.id, u.player_id, { final_place: o }) : null;
+    i.sort((c, o) => c.seq - o.seq).forEach((c, o) => c.seq = o + 1), await this.store.replaceMatches(t.id, i), await Promise.all(
+      n.map((c) => {
+        let o = s.complete ? s.players[c.player_id]?.place ?? null : null;
+        return c.final_place !== o ? this.store.updateEntrant(t.id, c.player_id, { final_place: o }) : null;
       })
     );
-    let c = s.complete ? "complete" : "live";
+    let u = s.complete ? "complete" : "live";
     return await this.store.updateTournament(t.id, {
-      status: c,
+      status: u,
       champion_id: s.champion,
       completed_at: s.complete ? t.completed_at ?? this.now() : null,
       updated_at: this.now()
@@ -969,7 +959,7 @@ var B = class {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.start_date) || !/^\d{4}-\d{2}-\d{2}$/.test(e.end_date))
       throw new l("Pick a start and end date");
     if (e.end_date < e.start_date) throw new l("The end date must be after the start date");
-    let n = { id: e.id ?? R(), name: t, start_date: e.start_date, end_date: e.end_date };
+    let n = { id: e.id ?? A(), name: t, start_date: e.start_date, end_date: e.end_date };
     return await this.store.upsertSeason(n), n;
   }
   async deleteSeason(e) {
@@ -1003,7 +993,6 @@ var Ue = [
   "addEntrant",
   "removeEntrant",
   "setPaid",
-  "setPaidMany",
   "makeBracket",
   "backToCheckIn",
   "setSeeds",
@@ -1044,8 +1033,8 @@ function ue(r) {
   return ce.set(r, t), t;
 }
 async function he(r, e, t, n = Date.now()) {
-  let a = n + 432e5, s = { v: e, pv: t, exp: a }, i = le(D.encode(JSON.stringify(s))), c = new Uint8Array(await crypto.subtle.sign("HMAC", await ue(r), D.encode(i)));
-  return { token: `${i}.${le(c)}`, expiresAt: a };
+  let a = n + 432e5, s = { v: e, pv: t, exp: a }, i = le(D.encode(JSON.stringify(s))), u = new Uint8Array(await crypto.subtle.sign("HMAC", await ue(r), D.encode(i)));
+  return { token: `${i}.${le(u)}`, expiresAt: a };
 }
 async function me(r, e, t = Date.now()) {
   if (!e) return null;
@@ -1232,17 +1221,17 @@ async function I(r) {
 async function nt(r, e, t, n) {
   let a = W(r), s = new Date(Date.now() - ye * 6e4).toISOString(), { count: i } = await t.from("host_login_attempts").select("id", { count: "exact", head: !0 }).eq("venue_id", n.id).eq("ip", a).eq("ok", !1).gte("created_at", s);
   if ((i ?? 0) >= ze) return m({ error: `Too many wrong PINs. Try again in ${ye} minutes.` }, 429);
-  let { pin: c } = await I(r), u = await t.rpc("check_host_pin", { p_slug: n.slug, p_pin: String(c ?? "").trim() });
-  if (u.error) throw new l(u.error.message, 500);
-  let o = u.data?.[0], d = !!o && o.venue_id === n.id;
+  let { pin: u } = await I(r), c = await t.rpc("check_host_pin", { p_slug: n.slug, p_pin: String(u ?? "").trim() });
+  if (c.error) throw new l(c.error.message, 500);
+  let o = c.data?.[0], d = !!o && o.venue_id === n.id;
   return await t.from("host_login_attempts").insert({ venue_id: n.id, ip: a, ok: d }), d ? m(await he(e.key, n.id, o.pin_version)) : (await new Promise((h) => setTimeout(h, 600)), m({ error: "Wrong PIN" }, 401));
 }
 async function rt(r, e, t, n) {
   await Se(r, e, t, n);
   let { action: a, payload: s } = await I(r);
   if (typeof a != "string" || !a) throw new l("Missing action");
-  let { service: i } = K(t, n), c = await oe(i, a, s);
-  return m({ ok: !0, result: c ?? null });
+  let { service: i } = K(t, n), u = await oe(i, a, s);
+  return m({ ok: !0, result: u ?? null });
 }
 async function at(r, e, t) {
   let n = await I(r);
@@ -1277,13 +1266,13 @@ async function it(r, e, t) {
     return await ve(e, x.previous), m({ avatar: x.avatar });
   }
   if (typeof n.image != "string") throw new l("Pick a character or a photo");
-  let c = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(n.image);
-  if (!c) throw new l("That picture could not be read. Try a different photo.");
-  let u = Uint8Array.from(atob(c[1]), (x) => x.charCodeAt(0));
-  if (u.length > Ye) throw new l("That picture is too large. Try a different photo.");
-  let o = st(u);
+  let u = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(n.image);
+  if (!u) throw new l("That picture could not be read. Try a different photo.");
+  let c = Uint8Array.from(atob(u[1]), (x) => x.charCodeAt(0));
+  if (c.length > Ye) throw new l("That picture is too large. Try a different photo.");
+  let o = st(c);
   if (!o) throw new l("Only JPEG, PNG or WebP photos are supported.");
-  let d = o === "image/png" ? "png" : o === "image/webp" ? "webp" : "jpg", h = `${t.storage_prefix}/${i.id}/${Date.now()}.${d}`, P = await e.storage.from(_).upload(h, u, { contentType: o, upsert: !0, cacheControl: "31536000" });
+  let d = o === "image/png" ? "png" : o === "image/webp" ? "webp" : "jpg", h = `${t.storage_prefix}/${i.id}/${Date.now()}.${d}`, P = await e.storage.from(_).upload(h, c, { contentType: o, upsert: !0, cacheControl: "31536000" });
   if (P.error)
     throw console.error("avatar upload failed:", P.error.message), new l("Photo uploads aren't set up yet. Pick a character instead.", 503, "NO_STORAGE");
   let f = e.storage.from(_).getPublicUrl(h).data.publicUrl, b = await s.setAvatar({ playerId: i.id, avatar: f });
@@ -1291,24 +1280,24 @@ async function it(r, e, t) {
 }
 async function ot(r, e, t, n) {
   if (r.method === "GET") {
-    let [i, c] = await Promise.all([
+    let [i, u] = await Promise.all([
       t.from("venues").select("slug, name").eq("active", !0).order("sort"),
       t.rpc("leaderboard")
     ]);
-    H(i.error), H(c.error);
-    let u = (i.data ?? []).map((o) => ({ schema_name: o.slug, brand: o.slug, name: o.name }));
-    return m({ here: n.slug, venues: u, rows: c.data ?? [] });
+    H(i.error), H(u.error);
+    let c = (i.data ?? []).map((o) => ({ schema_name: o.slug, brand: o.slug, name: o.name }));
+    return m({ here: n.slug, venues: c, rows: u.data ?? [] });
   }
   let a = await I(r), s = (i) => typeof a[i] == "string" ? a[i] : "";
   if (a.action === "request") {
     let i = await new T(t, n.id).getPlayer(s("fromPlayer"));
     if (!i) throw new l("Player not found", 404);
-    let { data: c, error: u } = await t.rpc("request_link", { p_from_player: i.id, p_to_player: s("toPlayer"), p_ip: W(r) });
-    return H(u), m({ ok: !0, id: c });
+    let { data: u, error: c } = await t.rpc("request_link", { p_from_player: i.id, p_to_player: s("toPlayer"), p_ip: W(r) });
+    return H(c), m({ ok: !0, id: u });
   }
   if (await Se(r, e, t, n), a.action === "pending") {
-    let { data: i, error: c } = await t.rpc("pending_links", { p_venue: n.id });
-    return H(c), m({ ok: !0, requests: i ?? [] });
+    let { data: i, error: u } = await t.rpc("pending_links", { p_venue: n.id });
+    return H(u), m({ ok: !0, requests: i ?? [] });
   }
   if (a.action === "decide") {
     let { error: i } = await t.rpc("decide_link", { p_id: s("id"), p_approve: a.approve === !0, p_venue: n.id });
@@ -1324,11 +1313,11 @@ async function lt(r) {
   let e = ["Racsy shared server: setup check", ""], t = (a, s, i) => e.push(`${a ? "\u2705" : "\u274C"} ${s}`, ...a || !i ? [] : [`   \u2192 ${i}`]);
   if (t(!!r.url && !!r.key, "Server settings (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)", "These come from Supabase automatically; redeploy the function."), r.url && r.key) {
     let a = ke(r), s = await a.from("venues").select("slug").eq("active", !0).order("sort");
-    t(!s.error, `Database connection and racsy schema${s.error ? "" : `: ${(s.data ?? []).map((u) => u.slug).join(", ")}`}`, s.error?.message);
+    t(!s.error, `Database connection and racsy schema${s.error ? "" : `: ${(s.data ?? []).map((c) => c.slug).join(", ")}`}`, s.error?.message);
     let i = await a.rpc("write_events", { p_venue: "00000000-0000-0000-0000-000000000000", p_tournament: "00000000-0000-0000-0000-000000000000", p_expected: 0, p_from: 0, p_events: [] });
     t(!!i.error && /tournament not found/i.test(i.error.message), "Database functions", i.error?.message ?? "write_events answered unexpectedly");
-    let c = await a.storage.getBucket(_);
-    t(!c.error, `Photo storage (${_})`, c.error?.message);
+    let u = await a.storage.getBucket(_);
+    t(!u.error, `Photo storage (${_})`, u.error?.message);
   }
   let n = !e.some((a) => a.startsWith("\u274C"));
   return e.push("", n ? "\u{1F3B1} Everything looks good!" : "Something needs fixing above."), new Response(e.join(`
@@ -1342,20 +1331,20 @@ async function dt(r) {
     if (!n || !a) return m({ error: "Not found" }, 404);
     if (!/^[a-z0-9-]{2,40}$/.test(n)) return m({ error: "Unknown bar" }, 404);
     if (!s.url || !s.key) throw new l("Server settings are missing", 500, "SETUP");
-    let i = ke(s), c = await Ze(i, n);
-    if (!c) return m({ error: "Unknown bar" }, 404);
+    let i = ke(s), u = await Ze(i, n);
+    if (!u) return m({ error: "Unknown bar" }, 404);
     if (a === "allbars")
-      return r.method !== "GET" && r.method !== "POST" ? m({ error: "Method not allowed" }, 405) : await ot(r, s, i, c);
+      return r.method !== "GET" && r.method !== "POST" ? m({ error: "Method not allowed" }, 405) : await ot(r, s, i, u);
     if (r.method !== "POST") return m({ error: "Method not allowed" }, 405);
     switch (a) {
       case "host-login":
-        return await nt(r, s, i, c);
+        return await nt(r, s, i, u);
       case "api":
-        return await rt(r, s, i, c);
+        return await rt(r, s, i, u);
       case "checkin":
-        return await at(r, i, c);
+        return await at(r, i, u);
       case "avatar":
-        return await it(r, i, c);
+        return await it(r, i, u);
       default:
         return m({ error: "Not found" }, 404);
     }

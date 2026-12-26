@@ -29,7 +29,7 @@ come back unnoticed.
 - [ ] Control center: one main button, and it follows the night through all five labels
 - [ ] An older open night has to be finished or deleted before tonight opens
 - [ ] Tap when paid moves a player to In; Make the bracket names anyone left out and draws only paid players
-- [ ] With players not paid, the Make the bracket window offers Mark everyone as paid; after it, the count on the button includes them
+- [ ] With players not paid, the check-in button reads Mark All As Paid and Make Bracket and puts everyone in; Only the N paid players leaves the rest out; Not yet changes nothing
 - [ ] Before the start, the full bracket says First on table 1, never playing now
 - [ ] Review: swap two names, Shuffle again several times, Undo last change; the TV and phones show nothing new
 - [ ] The bracket that starts is exactly the one reviewed

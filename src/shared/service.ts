@@ -249,36 +249,25 @@ export class Service {
   }
 
   /**
-   * Marks several players paid at once: the ones the host was shown, so a phone check-in that lands
-   * meanwhile isn't marked paid by mistake. Anyone no longer on the list is skipped.
-   */
-  async setPaidMany(input: { tournamentId: string; playerIds: string[] }) {
-    const t = await this.mustGetTournament(input.tournamentId);
-    if (t.status !== 'draft') throw new AppError('The tournament has already started');
-    if (t.settings.bracketMade) throw new AppError('The bracket is already made. Go back to check-in to change who is playing.', 409, 'BRACKET_MADE');
-    if (!Array.isArray(input.playerIds)) throw new AppError('Pick who paid');
-    const picked = new Set(input.playerIds);
-    const owing = (await this.store.listEntrants(t.id)).filter((e) => !e.paid && picked.has(e.player_id));
-    await Promise.all(owing.map((e) => this.store.updateEntrant(t.id, e.player_id, { paid: true })));
-    await this.touch(t.id);
-  }
-
-  /**
    * Closes check-in and draws the bracket at random from the paid players, for the host to review.
    * Players who haven't paid stay on the check-in list (behind everyone else) until the start.
+   * `markPaid` marks the players the host was shown as paid in the same step, so a phone check-in
+   * that lands meanwhile isn't marked paid by mistake.
    */
-  async makeBracket(input: { tournamentId: string; format: TournamentSettings['format']; tables: number }) {
+  async makeBracket(input: { tournamentId: string; format: TournamentSettings['format']; tables: number; markPaid?: string[] }) {
     const t = await this.mustGetTournament(input.tournamentId);
     if (t.status !== 'draft') throw new AppError('The tournament has already started');
     const entrants = await this.store.listEntrants(t.id);
-    const paid = entrants.filter((e) => e.paid);
+    const now = new Set(Array.isArray(input.markPaid) ? input.markPaid : []);
+    const isPaid = (e: { player_id: string; paid?: boolean }) => !!e.paid || now.has(e.player_id);
+    const paid = entrants.filter(isPaid);
     if (paid.length < MIN_PLAYERS) throw new AppError(`Need at least ${MIN_PLAYERS} paid players to make the bracket`);
     // Close check-in first, so nobody joins from their phone while the draw is saved.
     await this.store.updateTournament(t.id, {
       settings: sanitizeSettings({ ...t.settings, format: input.format, tables: input.tables, grandFinalReset: true, randomSeeding: false, bracketMade: true }),
     });
-    const order = [...shuffle(paid), ...entrants.filter((e) => !e.paid)];
-    await Promise.all(order.map((e, i) => this.store.updateEntrant(t.id, e.player_id, { seed: i + 1 })));
+    const order = [...shuffle(paid), ...entrants.filter((e) => !isPaid(e))];
+    await Promise.all(order.map((e, i) => this.store.updateEntrant(t.id, e.player_id, { seed: i + 1, ...(!e.paid && isPaid(e) ? { paid: true } : {}) })));
     await this.touch(t.id);
   }
 
@@ -533,7 +522,6 @@ export const HOST_ACTIONS = [
   'addEntrant',
   'removeEntrant',
   'setPaid',
-  'setPaidMany',
   'makeBracket',
   'backToCheckIn',
   'setSeeds',
