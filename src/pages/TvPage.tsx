@@ -14,7 +14,8 @@ import type { BracketState } from '../engine';
 import type { PublicPlayer } from '../shared/model';
 import type { TvCommand } from '../shared/tvZoom';
 import { formatDate, isLiveNow } from '../shared/util';
-import { BRAND, siteUrl } from '../brand';
+import { checkInOpen } from '../shared/hostFlow';
+import { BRAND, hostCenter, siteUrl } from '../brand';
 
 /**
  * /tv: the permanent TV address. Always shows the current tournament (live
@@ -101,6 +102,7 @@ export function TvPage({ tournamentId }: { tournamentId?: string }) {
           <CheckInBoard
             names={[...bundle.entrants].sort((x, y) => x.created_at.localeCompare(y.created_at)).map((e) => ({ id: e.player_id, name: name(e.player_id) }))}
             url={siteUrl(`/t/${tour.id}/checkin`)}
+            open={checkInOpen(tour)}
           />
         </>
       ) : (
@@ -149,10 +151,10 @@ export function TvPage({ tournamentId }: { tournamentId?: string }) {
               className="btn-secondary btn-sm"
               onClick={() => {
                 exitFullscreen();
-                navigate(`/host/t/${tour.id}`);
+                navigate(hostCenter() ? '/host' : `/host/t/${tour.id}`);
               }}
             >
-              Exit TV
+              {hostCenter() ? 'Control center' : 'Exit TV'}
             </button>
           )}
         </div>
@@ -162,7 +164,7 @@ export function TvPage({ tournamentId }: { tournamentId?: string }) {
 }
 
 /** Registration screen: who's checked in, plus a big QR code to check in. */
-function CheckInBoard({ names, url }: { names: { id: string; name: string }[]; url: string }) {
+function CheckInBoard({ names, url, open }: { names: { id: string; name: string }[]; url: string; open: boolean }) {
   const n = names.length;
   // Name size follows the screen height and shrinks as the list grows, so
   // everyone fits on a TV or a mirrored iPad (up to the 64-player maximum).
@@ -194,14 +196,24 @@ function CheckInBoard({ names, url }: { names: { id: string; name: string }[]; u
       {/* Sized by screen height so it fits a TV or a mirrored iPad; the bottom
           margin keeps the QR code clear of Netlify's corner badge. */}
       <div className="lg:w-[28rem] lg:mb-20 flex flex-col items-center justify-center gap-[1.6vh] rounded-3xl bg-surface-2 border-2 border-felt/60 p-[2.4vh] text-center">
-        <div className="text-[3.6vh] lg:text-[4.2vh] font-black text-felt leading-tight tracking-wide">SCAN HERE TO CHECK-IN</div>
-        <BouncingArrow />
-        <QR url={url} className="w-[22vh] h-[22vh] lg:w-[26vh] lg:h-[26vh]" />
-        <div className="text-[2.8vh] lg:text-[3.4vh] font-black leading-tight">
-          No phone? No problem.
-          <br />
-          Just tell us you're here.
-        </div>
+        {open ? (
+          <>
+            <div className="text-[3.6vh] lg:text-[4.2vh] font-black text-felt leading-tight tracking-wide">SCAN HERE TO CHECK-IN</div>
+            <BouncingArrow />
+            <QR url={url} className="w-[22vh] h-[22vh] lg:w-[26vh] lg:h-[26vh]" />
+            <div className="text-[2.8vh] lg:text-[3.4vh] font-black leading-tight">
+              No phone? No problem.
+              <br />
+              Just tell us you're here.
+            </div>
+          </>
+        ) : (
+          // The host is looking over the bracket: phones can't check in any more.
+          <>
+            <div className="text-[3.6vh] lg:text-[4.2vh] font-black text-felt leading-tight tracking-wide">THE BRACKET IS ALMOST READY</div>
+            <div className="text-[2.8vh] lg:text-[3.4vh] font-black leading-tight">Just got here? Talk to the host.</div>
+          </>
+        )}
       </div>
     </div>
   );

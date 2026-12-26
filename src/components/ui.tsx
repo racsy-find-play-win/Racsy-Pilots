@@ -226,7 +226,7 @@ export function Modal({
 
 /** Promise-based confirm dialog. */
 const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
-type ConfirmOpts = { title: string; body?: ReactNode; confirm?: string; tone?: 'danger' | 'primary' };
+type ConfirmOpts = { title: string; body?: ReactNode; confirm?: string; /** Label of the way out (default "Cancel"). */ dismiss?: string; tone?: 'danger' | 'primary' };
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
@@ -242,7 +242,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         {state?.body && <div className="text-muted mb-6 space-y-2">{state.body}</div>}
         <div className="flex gap-3 justify-end">
           <button className="btn-secondary" onClick={() => close(false)}>
-            Cancel
+            {state?.dismiss ?? 'Cancel'}
           </button>
           <button className={state?.tone === 'danger' ? 'btn-danger' : 'btn-primary'} onClick={() => close(true)} autoFocus>
             {state?.confirm ?? 'OK'}

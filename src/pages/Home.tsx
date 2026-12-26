@@ -6,6 +6,7 @@ import { useStats } from '../hooks/stats';
 import { formatPct, sortStats } from '../shared/stats';
 import { formatDate, isLiveNow } from '../shared/util';
 import { BRAND } from '../brand';
+import { checkInOpen } from '../shared/hostFlow';
 
 export function Home() {
   const tournaments = useLive(() => backend.listTournaments(), '*');
@@ -47,12 +48,14 @@ export function Home() {
 
       {drafts.map((t) => (
         <section key={t.id} className="card p-6 border-sky/60">
-          <span className="chip bg-sky text-black">Registration open</span>
+          <span className="chip bg-sky text-black">{checkInOpen(t) ? 'Registration open' : 'Starting soon'}</span>
           <h2 className="text-2xl font-black mt-2">{t.name}</h2>
-          <p className="text-muted">Check in from your phone. The bracket goes live when the tournament starts.</p>
-          <Link to={`/t/${t.id}/checkin`} className="btn-primary btn-lg mt-3">
-            Check in
-          </Link>
+          <p className="text-muted">{checkInOpen(t) ? 'Check in from your phone. The bracket goes live when the tournament starts.' : 'Check-in has closed. The bracket goes live when the tournament starts.'}</p>
+          {checkInOpen(t) && (
+            <Link to={`/t/${t.id}/checkin`} className="btn-primary btn-lg mt-3">
+              Check in
+            </Link>
+          )}
         </section>
       ))}
 

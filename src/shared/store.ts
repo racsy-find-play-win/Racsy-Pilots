@@ -19,7 +19,7 @@ export interface Store {
 
   listEntrants(tournamentId?: string): Promise<Entrant[]>;
   insertEntrant(e: Entrant): Promise<void>;
-  updateEntrant(tournamentId: string, playerId: string, patch: Partial<Pick<Entrant, 'seed' | 'final_place'>>): Promise<void>;
+  updateEntrant(tournamentId: string, playerId: string, patch: Partial<Pick<Entrant, 'seed' | 'final_place' | 'paid'>>): Promise<void>;
   deleteEntrant(tournamentId: string, playerId: string): Promise<void>;
 
   listEvents(tournamentId: string): Promise<EngineEvent[]>;

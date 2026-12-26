@@ -24,6 +24,18 @@ come back unnoticed.
 - [ ] Settings: pool tables, random draw, bracket reset, single vs double elimination
 - [ ] Round 1 matchups: swapping two names works with random draw off
 
+## New host screens (bars with `hostFlow: center`)
+
+- [ ] Control center: one main button, and it follows the night through all five labels
+- [ ] An older open night has to be finished or deleted before tonight opens
+- [ ] Tap when paid moves a player to In; Make the bracket names anyone left out and draws only paid players
+- [ ] Review: swap two names, Shuffle again several times, Undo last change; the TV and phones show nothing new
+- [ ] The bracket that starts is exactly the one reviewed
+- [ ] Phone check-in is closed during the review and opens again after Back to check-in
+- [ ] Live: winner, Undo, Move up, Play now, no-show, late check-in, Change tables, Full screen
+- [ ] Bracket drags with one finger and pinches with two on an iPad, and a drag never opens a game
+- [ ] Bars without the switch still get the first dashboard, unchanged
+
 ## Check-in
 
 - [ ] TV check-in board shows the QR code and the live list

@@ -7,7 +7,7 @@ import { AppError } from '../../src/shared/util';
 /** Columns the app knows about; venue_id and the new payment columns stay on the server. */
 const PLAYER = 'id, display_name, name_key, avatar, created_at';
 const TOURNAMENT = 'id, date, name, status, settings, started_at, completed_at, champion_id, created_at, updated_at';
-const ENTRANT = 'tournament_id, player_id, seed, final_place, created_at';
+const ENTRANT = 'tournament_id, player_id, seed, final_place, created_at, paid';
 const MATCH = 'tournament_id, match_id, bracket, round, winner_id, loser_id, kind, seq';
 const SEASON = 'id, name, start_date, end_date';
 

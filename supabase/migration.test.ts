@@ -83,6 +83,20 @@ describe('migration', () => {
     expect(await as('anon', `select seq, event->>'matchId' as m from tournament_events`)).toEqual([{ seq: 0, m: 'W1-1' }]);
   });
 
+  it('keeps a paid mark on entrants that only the server can change', async () => {
+    const V = `(select id from racsy.venues where slug = 'charlies')`;
+    const P = '00000000-0000-0000-0000-0000000000f1';
+    const N = '10000000-0000-0000-0000-0000000000f1';
+    await db.exec(`
+      insert into racsy.players(id, venue_id, display_name, name_key) values ('${P}', ${V}, 'Paid Test', 'paidtest');
+      insert into racsy.tournaments(id, venue_id, date, name) values ('${N}', ${V}, '2027-01-13', 'Paid test');
+      insert into racsy.entrants(tournament_id, venue_id, player_id, seed) values ('${N}', ${V}, '${P}', 1);`);
+    expect(await as('anon', `select paid from racsy.entrants where player_id = '${P}'`)).toEqual([{ paid: false }]);
+    expect(await as('anon', `update racsy.entrants set paid = true where player_id = '${P}'`)).toMatch(/^ERR/);
+    expect(await as('service_role', `update racsy.entrants set paid = true where player_id = '${P}'`)).toEqual([]);
+    expect(await as('anon', `select paid from racsy.entrants where player_id = '${P}'`)).toEqual([{ paid: true }]);
+  });
+
   it('stores player pictures safely', async () => {
     expect(await as('service_role', `update players set avatar = 'px:4' where id = '${A}'`)).toEqual([]);
     expect(await as('service_role', `update players set avatar = 'https://x.supabase.co/a.jpg' where id = '${A}'`)).toEqual([]);

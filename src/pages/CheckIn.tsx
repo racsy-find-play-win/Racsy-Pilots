@@ -6,6 +6,7 @@ import { Empty, Spinner } from '../components/ui';
 import { backend, type ApiError, type CheckInResult } from '../data';
 import { useLive, useTournament } from '../hooks/data';
 import { nameKey, searchPlayers, similarNames } from '../shared/names';
+import { checkInOpen } from '../shared/hostFlow';
 import { BRAND } from '../brand';
 
 const remembered = (tid: string) => {
@@ -120,6 +121,15 @@ export function CheckIn() {
         <Link to={`/t/${tour.id}/find`} className="btn-primary btn-lg w-full">
           Find my name
         </Link>
+      </div>
+    );
+  }
+
+  if (!checkInOpen(tour)) {
+    return (
+      <div className="max-w-md mx-auto space-y-4 text-center py-6">
+        <h1 className="text-2xl font-black">Check-in just closed</h1>
+        <p className="text-muted">The host is making the bracket. If you want to play tonight, talk to the host now.</p>
       </div>
     );
   }

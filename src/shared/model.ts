@@ -22,6 +22,8 @@ export interface TournamentSettings {
   tables: number;
   grandFinalReset: boolean;
   randomSeeding: boolean;
+  /** New host screens: the bracket is drawn and the host is reviewing it. Check-in is closed; nobody else sees it yet. */
+  bracketMade?: boolean;
 }
 
 export const DEFAULT_SETTINGS: TournamentSettings = {
@@ -58,6 +60,8 @@ export interface Entrant {
   seed: number;
   final_place: number | null;
   created_at: string;
+  /** New host screens: the host marked this player paid, so they go in the bracket. */
+  paid?: boolean;
 }
 
 export interface EventRow {

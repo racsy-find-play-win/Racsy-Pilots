@@ -40,7 +40,7 @@ export interface Brand {
   /** Format new tournaments start with. */
   defaultFormat: BracketFormat;
   /** Name of the second bracket in double elimination. */
-  secondBracket: 'Losers' | 'Redemption';
+  secondBracket: 'Losers' | 'Redemption' | 'Second chance';
   logo: BrandLogo;
   /** Line shown under the logo on the home page and TV (optional). */
   tagline?: string;
@@ -48,6 +48,12 @@ export interface Brand {
   headerSub?: string;
   /** Extra line on the home page when nothing is scheduled (optional). */
   homeNote?: string;
+  /**
+   * Which host screens this bar gets. 'center' is the one control center per bar; blank or
+   * 'classic' is the first pilot's dashboard. Switched per bar in its venue row, never here:
+   *   update racsy.venues set branding = branding || '{"hostFlow":"center"}' where slug = 'charlies';
+   */
+  hostFlow?: 'classic' | 'center';
   /** "New Tournament" button label. */
   newTournamentLabel: string;
   footer: string;
@@ -195,5 +201,5 @@ export function resolveBrandId(raw: string | undefined): string {
   return id;
 }
 
-/** "Losers Bracket" / "Redemption Bracket". */
-export const secondBracketTitle = (b: Brand) => `${b.secondBracket} Bracket`;
+/** "Losers Bracket" / "Redemption Bracket" / "Second chance bracket". */
+export const secondBracketTitle = (b: Brand) => (b.secondBracket === 'Second chance' ? 'Second chance bracket' : `${b.secondBracket} Bracket`);

@@ -99,6 +99,13 @@
 @utility btn-sm {
   @apply min-h-10 px-3 text-sm rounded-lg;
 }
+/* New host screens: a secondary action is green text, stop or cancel is red text. */
+@utility txt-btn {
+  @apply inline-flex items-center justify-center min-h-11 font-bold text-base text-felt select-none transition active:opacity-60 disabled:opacity-40 disabled:pointer-events-none;
+}
+@utility txt-danger {
+  @apply inline-flex items-center justify-center min-h-11 font-bold text-base text-danger select-none transition active:opacity-60 disabled:opacity-40 disabled:pointer-events-none;
+}
 @utility card {
   @apply rounded-2xl bg-surface border border-line;
 }

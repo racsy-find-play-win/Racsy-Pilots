@@ -18,12 +18,22 @@ export function ZoomableFit({
   className = '',
   subscribe,
   follow,
+  tappable = false,
+  controls,
 }: {
   children: ReactNode;
   maxScale?: number;
   className?: string;
   subscribe?: (cb: (cmd: TvCommand) => void) => () => void;
-  follow?: { selector: string; key: string };
+  /** `min`: the scale the content has to fit at before it counts as readable (default 1, for a TV across the room). */
+  follow?: { selector: string; key: string; min?: number };
+  /**
+   * The content has things to tap (the host's bracket): a short tap reaches them, a drag or pinch
+   * moves the view, and the keyboard and double-tap are left alone.
+   */
+  tappable?: boolean;
+  /** Extra buttons over the bottom-right corner, given the zoom commands. */
+  controls?: (run: (cmd: TvCommand) => void) => ReactNode;
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -62,6 +72,7 @@ export function ZoomableFit({
     setFollowing(false);
   }, []);
   const selector = follow?.selector;
+  const minReadable = follow?.min;
   const followNow = useCallback(() => {
     const o = outer.current;
     const i = inner.current;
@@ -72,10 +83,10 @@ export function ZoomableFit({
     if (!target || !ir.width || !d.w) return;
     const k = ir.width / d.w; // current on-screen scale
     const tr = target.getBoundingClientRect();
-    const v = followView(d, (tr.left + tr.width / 2 - ir.left) / k - d.w / 2, (tr.top + tr.height / 2 - ir.top) / k - d.h / 2);
+    const v = followView(d, (tr.left + tr.width / 2 - ir.left) / k - d.w / 2, (tr.top + tr.height / 2 - ir.top) / k - d.h / 2, minReadable);
     setFollowing(!!v);
     setView((cur) => v ?? (cur.z > 1.01 && following ? FIT : cur));
-  }, [selector, following]);
+  }, [selector, minReadable, following]);
   useEffect(() => {
     followNow();
   }, [followNow, follow?.key, dims]);
@@ -98,6 +109,7 @@ export function ZoomableFit({
 
   // Keyboard, laptop on the TV, or a smart TV remote's arrow keys.
   useEffect(() => {
+    if (tappable) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       const k = e.key;
@@ -116,7 +128,7 @@ export function ZoomableFit({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [run]);
+  }, [run, tappable]);
 
   // Touch and mouse: one pointer drags, two pinch.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -126,8 +138,19 @@ export function ZoomableFit({
     return { x: x - r.left - r.width / 2, y: y - r.top - r.height / 2 };
   };
 
+  // tappable: how far the fingers have moved since the first one went down. Past a few pixels
+  // it's a drag, so the tap at the end of it must not open a game.
+  const travel = useRef(0);
+  const TAP_SLOP = 8;
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (tappable) {
+      if (pointers.current.size === 0) travel.current = 0;
+      else travel.current = Infinity;
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      return;
+    }
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     markManual();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -144,6 +167,17 @@ export function ZoomableFit({
     const prev = map.get(e.pointerId);
     if (!prev) return;
     const d = dimsRef.current;
+    if (tappable) {
+      travel.current += Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
+      if (travel.current <= TAP_SLOP) {
+        map.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        return;
+      }
+      const el = e.currentTarget as HTMLElement;
+      if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
+      markManual();
+      setGesture(true);
+    }
     if (map.size === 1) {
       setView((v) => panBy(v, e.clientX - prev.x, e.clientY - prev.y, d));
     } else if (map.size === 2) {
@@ -191,6 +225,18 @@ export function ZoomableFit({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={tappable ? onPointerUp : undefined}
+      onClickCapture={
+        tappable
+          ? (e) => {
+              // detail 0 = keyboard or switch control, never the end of a drag.
+              if (e.detail !== 0 && travel.current > TAP_SLOP) {
+                e.stopPropagation();
+                e.preventDefault();
+              }
+            }
+          : undefined
+      }
     >
       <div
         ref={inner}
@@ -199,9 +245,15 @@ export function ZoomableFit({
       >
         {children}
       </div>
-      {zoomed && (
+      {zoomed && !controls && (
         <div className="pointer-events-none absolute top-3 left-3 chip bg-surface-3/90 text-ink text-base px-3 py-1 animate-pop">
           🔍 {view.z.toFixed(1)}×
+        </div>
+      )}
+      {controls && (
+        // Its own taps: never the start of a drag, never blocked by one.
+        <div className="absolute bottom-3 right-3 flex gap-2" onPointerDown={(e) => { e.stopPropagation(); travel.current = 0; }}>
+          {controls(run)}
         </div>
       )}
     </div>

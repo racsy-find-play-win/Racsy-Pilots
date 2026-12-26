@@ -83,7 +83,12 @@ export class Service {
 
   // ------------------------------------------------------------ tournaments
 
-  async createTournament(input: { date?: string; name?: string; settings?: Partial<TournamentSettings> } = {}) {
+  /** `onlyOne` (new host screens): refuse while another night is still open, so there is never a second one. */
+  async createTournament(input: { date?: string; name?: string; settings?: Partial<TournamentSettings>; onlyOne?: boolean } = {}) {
+    if (input.onlyOne) {
+      const open = (await this.store.listTournaments()).find((x) => x.status !== 'complete');
+      if (open) throw new AppError(`"${open.name}" is still open. Finish or delete it first.`, 409, 'OPEN');
+    }
     const date = input.date || todayAtBar(this.opts.now?.());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new AppError('Invalid date');
     const t: Tournament = {
@@ -146,6 +151,7 @@ export class Service {
     if (entrants.some((e) => e.player_id === player.id)) throw new AppError(`${player.display_name} is already in`);
     if (entrants.length >= MAX_PLAYERS) throw new AppError(`The bracket is full (${MAX_PLAYERS} players max)`);
     if (t.status === 'complete') throw new AppError('This tournament is over');
+    if (t.status === 'draft' && t.settings.bracketMade) throw new AppError('The bracket is already made. Go back to check-in to add players.', 409, 'BRACKET_MADE');
     if (t.status === 'live') {
       const input2 = await this.engineInput(t, entrants);
       if (input.expectedEvents !== undefined && input.expectedEvents !== input2.events.length) {
@@ -160,6 +166,8 @@ export class Service {
       seed: entrants.length + 1,
       final_place: null,
       created_at: this.now(),
+      // A late player goes straight into the bracket, so there is no "not paid yet" step for them.
+      ...(t.status === 'live' && t.settings.bracketMade ? { paid: true } : {}),
     });
     if (t.status === 'live') {
       await this.sync(t.id);
@@ -176,6 +184,7 @@ export class Service {
   async checkIn(input: { tournamentId: string; playerId?: string; name?: string }) {
     const t = await this.mustGetTournament(input.tournamentId);
     if (t.status !== 'draft') throw new AppError('Check-in is closed because the tournament has started. Ask the host to add you.', 409, 'CLOSED');
+    if (t.settings.bracketMade) throw new AppError('Check-in is closed because the bracket is being made. Ask the host to add you.', 409, 'CLOSED');
     let player: Player | null;
     if (input.playerId) {
       player = await this.store.getPlayer(input.playerId);
@@ -222,9 +231,47 @@ export class Service {
   async removeEntrant(input: { tournamentId: string; playerId: string }) {
     const t = await this.mustGetTournament(input.tournamentId);
     if (t.status !== 'draft') throw new AppError('Players can only be removed before the start. Use Withdraw instead.');
+    if (t.settings.bracketMade) throw new AppError('The bracket is already made. Go back to check-in to change who is playing.', 409, 'BRACKET_MADE');
     await this.store.deleteEntrant(t.id, input.playerId);
     await this.renumber(t.id);
     await this.touch(t.id);
+  }
+
+  /** Host marks a player paid (they go in the bracket) or not paid yet. */
+  async setPaid(input: { tournamentId: string; playerId: string; paid: boolean }) {
+    const t = await this.mustGetTournament(input.tournamentId);
+    if (t.status !== 'draft') throw new AppError('The tournament has already started');
+    if (t.settings.bracketMade) throw new AppError('The bracket is already made. Go back to check-in to change who is playing.', 409, 'BRACKET_MADE');
+    const entrants = await this.store.listEntrants(t.id);
+    if (!entrants.some((e) => e.player_id === input.playerId)) throw new AppError('That player is not on the list any more');
+    await this.store.updateEntrant(t.id, input.playerId, { paid: !!input.paid });
+    await this.touch(t.id);
+  }
+
+  /**
+   * Closes check-in and draws the bracket at random from the paid players, for the host to review.
+   * Players who haven't paid stay on the check-in list (behind everyone else) until the start.
+   */
+  async makeBracket(input: { tournamentId: string; format: TournamentSettings['format']; tables: number }) {
+    const t = await this.mustGetTournament(input.tournamentId);
+    if (t.status !== 'draft') throw new AppError('The tournament has already started');
+    const entrants = await this.store.listEntrants(t.id);
+    const paid = entrants.filter((e) => e.paid);
+    if (paid.length < MIN_PLAYERS) throw new AppError(`Need at least ${MIN_PLAYERS} paid players to make the bracket`);
+    // Close check-in first, so nobody joins from their phone while the draw is saved.
+    await this.store.updateTournament(t.id, {
+      settings: sanitizeSettings({ ...t.settings, format: input.format, tables: input.tables, grandFinalReset: true, randomSeeding: false, bracketMade: true }),
+    });
+    const order = [...shuffle(paid), ...entrants.filter((e) => !e.paid)];
+    await Promise.all(order.map((e, i) => this.store.updateEntrant(t.id, e.player_id, { seed: i + 1 })));
+    await this.touch(t.id);
+  }
+
+  /** Back to check-in from the review. The draw is dropped; a new one is made next time. */
+  async backToCheckIn(input: { tournamentId: string }) {
+    const t = await this.mustGetTournament(input.tournamentId);
+    if (t.status !== 'draft') throw new AppError('The tournament has already started');
+    await this.store.updateTournament(t.id, { settings: { ...t.settings, bracketMade: false }, updated_at: this.now() });
   }
 
   async setSeeds(input: { tournamentId: string; playerIds: string[] }) {
@@ -250,9 +297,15 @@ export class Service {
   async startTournament(input: { tournamentId: string }) {
     const t = await this.mustGetTournament(input.tournamentId);
     if (t.status !== 'draft') throw new AppError('Already started');
-    const entrants = await this.store.listEntrants(t.id);
-    if (entrants.length < MIN_PLAYERS) throw new AppError(`Need at least ${MIN_PLAYERS} players to start`);
-    if (t.settings.randomSeeding) {
+    let entrants = await this.store.listEntrants(t.id);
+    const unpaid = t.settings.bracketMade ? entrants.filter((e) => !e.paid) : [];
+    if (entrants.length - unpaid.length < MIN_PLAYERS) throw new AppError(`Need at least ${MIN_PLAYERS} players to start`);
+    if (unpaid.length) {
+      await Promise.all(unpaid.map((e) => this.store.deleteEntrant(t.id, e.player_id)));
+      entrants = entrants.filter((e) => e.paid);
+    }
+    // A reviewed bracket starts exactly as the host left it.
+    if (t.settings.randomSeeding && !t.settings.bracketMade) {
       const order = shuffle(entrants.map((e) => e.player_id));
       await Promise.all(order.map((id, i) => this.store.updateEntrant(t.id, id, { seed: i + 1 })));
     } else {
@@ -280,6 +333,7 @@ export class Service {
     await Promise.all(entrants.map((e) => (e.final_place !== null ? this.store.updateEntrant(t.id, e.player_id, { final_place: null }) : null)));
     await this.store.updateTournament(t.id, {
       status: 'draft',
+      ...(t.settings.bracketMade ? { settings: { ...t.settings, bracketMade: false } } : {}),
       started_at: null,
       completed_at: null,
       champion_id: null,
@@ -423,6 +477,7 @@ function sanitizeSettings(s: TournamentSettings): TournamentSettings {
     tables: Number.isFinite(tables) ? Math.min(16, Math.max(1, tables)) : 1,
     grandFinalReset: !!s.grandFinalReset,
     randomSeeding: !!s.randomSeeding,
+    ...(s.bracketMade ? { bracketMade: true } : {}),
   };
 }
 
@@ -462,6 +517,9 @@ export const HOST_ACTIONS = [
   'deleteTournament',
   'addEntrant',
   'removeEntrant',
+  'setPaid',
+  'makeBracket',
+  'backToCheckIn',
   'setSeeds',
   'startTournament',
   'reopenRegistration',

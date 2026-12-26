@@ -60,7 +60,12 @@ export function PlayerPanel({ tournamentId, playerId }: { tournamentId: string; 
   const { state, name, bundle } = t;
   const playerName = name(playerId);
   const inTournament = bundle.entrants.some((e) => e.player_id === playerId);
-  if (!inTournament) return <Empty title="Player not found in this tournament" />;
+  if (!inTournament)
+    return (
+      <Empty title="Player not found in this tournament">
+        {bundle.tournament.settings.bracketMade && 'If you checked in tonight, talk to the host.'}
+      </Empty>
+    );
   const me_ = bundle.players[playerId];
   const header = (
     <div className="flex items-center gap-4">

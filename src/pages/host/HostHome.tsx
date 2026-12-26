@@ -175,7 +175,7 @@ function SeasonsCard() {
   );
 }
 
-function DemoTools() {
+export function DemoTools() {
   const toast = useToast();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
@@ -207,7 +207,7 @@ function DemoTools() {
 }
 
 /** Racsy! Pilots: players asking to combine their records here with another bar's. Hidden when there are none. */
-function LinkRequests() {
+export function LinkRequests() {
   const toast = useToast();
   const [done, setDone] = useState<string[]>([]);
   const list = useLive(() => backend.linkRequests(), null);

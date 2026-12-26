@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { Modal } from '../../components/ui';
 import { useHostAction } from '../../hooks/host';
 import type { Player } from '../../shared/model';
@@ -15,6 +16,8 @@ export function PlayerPicker({
   onCreated,
   disabled,
   placeholder = 'Search players or type a new name',
+  games,
+  listClass = 'max-h-[45dvh]',
 }: {
   players: Player[];
   entered: Set<string>;
@@ -22,10 +25,16 @@ export function PlayerPicker({
   onCreated: () => void;
   disabled?: boolean;
   placeholder?: string;
+  /** New host screens: pictures, games played here, and only people who aren't in yet (until you search). */
+  games?: Map<string, number>;
+  listClass?: string;
 }) {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState<string | null>(null);
-  const results = useMemo(() => searchPlayers(query, players).slice(0, 40), [query, players]);
+  const results = useMemo(() => {
+    const list = searchPlayers(query, players);
+    return (games && !query.trim() ? list.filter((p) => !entered.has(p.id)) : list).slice(0, games ? 80 : 40);
+  }, [query, players, games, entered]);
   const exact = players.find((p) => nameKey(p.display_name) === nameKey(query));
 
   return (
@@ -63,8 +72,8 @@ export function PlayerPicker({
         </button>
       )}
 
-      <ul className="max-h-[45dvh] overflow-y-auto rounded-xl border border-line divide-y divide-line">
-        {results.length === 0 && <li className="p-4 text-muted">{players.length ? 'No match. Add them as a new player.' : 'No players yet. Type a name to add the first one.'}</li>}
+      <ul className={`${listClass} overflow-y-auto rounded-xl border border-line divide-y divide-line`}>
+        {results.length === 0 && <li className="p-4 text-muted">{!players.length ? 'No players yet. Type a name to add the first one.' : query.trim() ? 'No match. Add them as a new player.' : 'Everyone is in tonight.'}</li>}
         {results.map((p) => {
           const isIn = entered.has(p.id);
           return (
@@ -77,8 +86,18 @@ export function PlayerPicker({
                   setQuery('');
                 }}
               >
-                <span className="text-lg font-semibold">{p.display_name}</span>
-                <span className="flex items-center gap-2 text-sm">
+                {games ? (
+                  <span className="flex items-center gap-3 min-w-0 py-2">
+                    <Avatar player={p} className="h-10 w-10" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-lg font-semibold leading-tight">{p.display_name}</span>
+                      <span className="block text-sm text-muted">{games.get(p.id) ? `${games.get(p.id)} game${games.get(p.id) === 1 ? '' : 's'} here` : 'New here'}</span>
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-lg font-semibold">{p.display_name}</span>
+                )}
+                <span className="flex items-center gap-2 text-sm shrink-0">
                   {isIn ? <span className="chip bg-felt/20 text-felt">✓ In</span> : <span className="chip bg-surface-3 text-ink">Add</span>}
                 </span>
               </button>

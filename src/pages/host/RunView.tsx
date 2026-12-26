@@ -12,6 +12,7 @@ import { useHostAction } from '../../hooks/host';
 import { useWakeLock } from '../../hooks/wakeLock';
 import type { PublicPlayer, TournamentSettings } from '../../shared/model';
 import { formatDate } from '../../shared/util';
+import { describeEvent } from './describe';
 import type { useHostData } from './HostTournament';
 import { PlayerPicker } from './PlayerPicker';
 import { TvHelpModal } from './TvHelpModal';
@@ -19,18 +20,6 @@ import { TvRemoteModal } from './TvRemoteModal';
 
 type HostData = ReturnType<typeof useHostData>;
 type Tab = 'matches' | 'bracket' | 'players';
-
-/** "Bob beat Sam" / "Bob withdrew", using player names instead of match codes. */
-export function describeEvent(e: EngineEvent, name: (id: string) => string, state?: BracketState | null) {
-  if (e.type === 'withdraw') return `${name(e.player)} withdrew`;
-  if (e.type === 'queue') {
-    const [a, b] = state?.matches[e.matchId]?.players ?? [];
-    const who = a && b ? `${name(a)} vs ${name(b)}` : 'A match';
-    return e.now ? `${who} put on the table` : `${who} moved up next`;
-  }
-  const loser = state?.matches[e.matchId]?.players.find((p) => p && p !== e.winner && p !== BYE);
-  return loser ? `${name(e.winner)} beat ${name(loser)}` : `${name(e.winner)} won`;
-}
 
 export function RunView({ t, host, refresh }: { t: LiveTournament; host: HostData; refresh: () => Promise<void> }) {
   const { bundle, state, name } = t;

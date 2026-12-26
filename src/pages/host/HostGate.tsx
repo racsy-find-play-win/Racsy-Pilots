@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import { BrandMark } from '../../components/ui';
 import { isDemo } from '../../data';
@@ -6,7 +6,7 @@ import { useHostSession } from '../../hooks/data';
 import { HostCtx } from '../../hooks/host';
 
 /** Host-only area. Asks for the PIN (verified on the server) and remembers this device for the night. */
-export function HostGate() {
+export function HostGate({ signedOutHeader }: { signedOutHeader?: ReactNode }) {
   const { isHost, login, logout, expire } = useHostSession();
   if (isHost) {
     return (
@@ -15,7 +15,12 @@ export function HostGate() {
       </HostCtx.Provider>
     );
   }
-  return <PinPad onSubmit={login} />;
+  return (
+    <>
+      {signedOutHeader}
+      <PinPad onSubmit={login} />
+    </>
+  );
 }
 
 function PinPad({ onSubmit }: { onSubmit: (pin: string) => Promise<void> }) {

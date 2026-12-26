@@ -56,11 +56,18 @@ if (VENUE_SLUG) {
 
 /** A copy, so the shared site can fill it in from the database without touching BRANDS. */
 export const BRAND: Brand = structuredClone(BRANDS[id]);
+// Local work without a database: VITE_HOST_FLOW=center npm run dev
+if (env?.VITE_HOST_FLOW === 'center') BRAND.hostFlow = 'center';
 
 /** "Losers Bracket" / "Redemption Bracket" */
 export let SECOND_BRACKET = '';
 
+/** True when this bar uses the new host screens (one control center). */
+export const hostCenter = () => BRAND.hostFlow === 'center';
+
 function derive() {
+  // The new host screens use the Racsy app's wording.
+  if (hostCenter()) BRAND.secondBracket = 'Second chance';
   SECOND_BRACKET = secondBracketTitle(BRAND);
 }
 derive();

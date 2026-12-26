@@ -3,6 +3,7 @@ import { Bracket } from '../components/Bracket';
 import { ChampionCard, QueueList } from '../components/TournamentBits';
 import { Empty, Spinner } from '../components/ui';
 import { useTournament } from '../hooks/data';
+import { checkInOpen } from '../shared/hostFlow';
 import { formatDate } from '../shared/util';
 
 /** Public, read-only view of one tournament (phones and tablets). */
@@ -33,7 +34,7 @@ export function TournamentPage() {
         </div>
       </div>
       {!state ? (
-        <Empty title="Registration is open">The bracket appears when the tournament starts.</Empty>
+        <Empty title={checkInOpen(tour) ? 'Registration is open' : 'Starting soon'}>The bracket appears when the tournament starts.</Empty>
       ) : (
         <>
           {state.complete ? (

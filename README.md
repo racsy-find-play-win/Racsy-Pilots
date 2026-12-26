@@ -55,6 +55,29 @@ It runs entirely in the cloud (Netlify + Supabase); nothing needs to stay runnin
 
 ---
 
+## New host screens (one control center per bar)
+
+Bars switched to the new host screens run the night from one page, in the same order as the Racsy app:
+
+1. **Host control center** (`/<bar>/host`): one main button shows the next step (**Open check-in → Run check-in → Review the matches → Go to live tournament → Finish tournament**). Only one night can be open at a time.
+2. **Check-in:** past players on the left, tonight's players on the right. **Tap when paid** puts a player in the bracket. Players who check in from their phones show up as not paid yet.
+3. **Make the bracket** asks Double or Single and how many tables, then draws at random. Anyone not marked paid is left out (it names them first).
+4. **Review the matches:** tap two names to swap them, or **Shuffle again** as often as you like. Nobody else sees the bracket until **Start tournament**.
+5. **Live tournament:** tap the winner on the right or any game in the bracket. **Move up / Play now**, **Someone didn't show up**, **Add late check-in**, **Change tables** and **Undo** are on the same screen.
+
+The bar's TV page (`/<bar>/tv`) is unchanged and follows the night by itself.
+
+Each bar has its own switch in its venue row. Set it in the Supabase SQL editor; screens pick it up on the next page load:
+
+```sql
+-- new screens
+update racsy.venues set branding = branding || '{"hostFlow":"center"}' where slug = 'charlies';
+-- back to the first dashboard
+update racsy.venues set branding = branding || '{"hostFlow":"classic"}' where slug = 'charlies';
+```
+
+They need the `paid` column (`supabase/migrations/20261226200000_entrants_paid.sql`) and the matching `racsy` server function. Run the migration before deploying the function. `npm run venue-branding` rewrites the whole branding value, so set the switch again after using it.
+
 ## How a tournament night works
 
 1. On the iPad (home-screen icon): **Host** → enter the PIN → **＋ New Tournament** (it is dated today automatically; there is no date to pick).

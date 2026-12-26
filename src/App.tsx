@@ -1,7 +1,10 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { VENUE_SLUG } from './brand';
+import { hostCenter, VENUE_SLUG } from './brand';
 import { Layout } from './components/Layout';
 import { ConfirmProvider, ToastProvider } from './components/ui';
+import { ControlCenter } from './pages/host/center/ControlCenter';
+import { HostShell } from './pages/host/center/HostShell';
+import { PlayersScreen } from './pages/host/center/PlayersScreen';
 import { HostGate } from './pages/host/HostGate';
 import { HostHome } from './pages/host/HostHome';
 import { HostPlayers } from './pages/host/HostPlayers';
@@ -27,6 +30,13 @@ export function App() {
           <Routes>
             <Route path="/tv" element={<TvCurrent />} />
             <Route path="/tv/:id" element={<TvPage />} />
+            {hostCenter() && (
+              <Route path="host" element={<HostShell />}>
+                <Route index element={<ControlCenter />} />
+                <Route path="players" element={<PlayersScreen />} />
+                <Route path="t/:id" element={<HostTournament />} />
+              </Route>
+            )}
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="t/:id" element={<TournamentPage />} />
@@ -37,11 +47,13 @@ export function App() {
               <Route path="all-bars" element={<AllBars />} />
               <Route path="history" element={<History />} />
               <Route path="players/:id" element={<PlayerProfile />} />
-              <Route path="host" element={<HostGate />}>
-                <Route index element={<HostHome />} />
-                <Route path="players" element={<HostPlayers />} />
-                <Route path="t/:id" element={<HostTournament />} />
-              </Route>
+              {!hostCenter() && (
+                <Route path="host" element={<HostGate />}>
+                  <Route index element={<HostHome />} />
+                  <Route path="players" element={<HostPlayers />} />
+                  <Route path="t/:id" element={<HostTournament />} />
+                </Route>
+              )}
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

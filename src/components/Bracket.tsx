@@ -83,7 +83,7 @@ function Section({ title, tone, mode, children }: { title: string; tone: 'felt' 
 }
 
 /** Who will fill an empty slot, by player names (no match codes): "Sam / Lou". */
-function sourceLabel(src: Source, state: BracketState, name: Props['name']): string {
+export function sourceLabel(src: Source, state: BracketState, name: Props['name']): string {
   if (src.kind === 'seed') return 'TBD';
   const from = state.matches[src.match];
   // Already decided (a bracket-reset slot waiting on the first grand final):
