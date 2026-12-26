@@ -304,7 +304,7 @@ export function ZoomableFit({
     <div
       ref={outer}
       data-zoom={view.z.toFixed(2)}
-      className={`relative overflow-hidden touch-none ${className}`}
+      className={`relative overflow-hidden touch-none select-none ${className}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
