@@ -339,7 +339,7 @@ export class SupabaseBackend implements Backend {
     return !!this.venue;
   }
 
-  async changePin(current: string, next: string) {
+  async changePin(next: string) {
     const s = session.current();
     if (!s) throw new ApiError('Please enter the host PIN again', 401, 'AUTH');
     let res: Response;
@@ -347,7 +347,7 @@ export class SupabaseBackend implements Backend {
       res = await fetch(this.fn('host-pin'), {
         method: 'POST',
         headers: { ...this.fnHeaders, 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}` },
-        body: JSON.stringify({ current, next }),
+        body: JSON.stringify({ next }),
       });
     } catch {
       throw new ApiError('No answer from the server. Try signing in with the new PIN before you change it again.', 0, 'NETWORK');

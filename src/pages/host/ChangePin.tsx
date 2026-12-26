@@ -4,7 +4,7 @@ import { backend, type ApiError } from '../../data';
 import { HostCtx } from '../../hooks/host';
 import { PIN_MAX, pinProblem } from '../../shared/hostPin';
 
-const EMPTY = { current: '', next: '', again: '' };
+const EMPTY = { next: '', again: '' };
 
 /** The host changes this bar's PIN. This device stays signed in; every other one needs the new PIN. */
 export function ChangePinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -21,12 +21,12 @@ export function ChangePinModal({ open, onClose }: { open: boolean; onClose: () =
   };
   const save = async () => {
     if (busy) return;
-    const problem = pinProblem(pins.current, pins.next, pins.again);
+    const problem = pinProblem(pins.next, pins.again);
     if (problem) return setError(problem);
     setBusy(true);
     setError(null);
     try {
-      await backend.changePin(pins.current, pins.next);
+      await backend.changePin(pins.next);
       close();
       toast({ tone: 'ok', text: 'PIN changed. Other devices need the new one.' });
     } catch (e) {
@@ -37,7 +37,7 @@ export function ChangePinModal({ open, onClose }: { open: boolean; onClose: () =
       setBusy(false);
     }
   };
-  const field = (key: keyof typeof EMPTY, label: string, autoComplete: string) => (
+  const field = (key: keyof typeof EMPTY, label: string) => (
     <label className="block">
       <span className="label">{label}</span>
       <input
@@ -49,7 +49,7 @@ export function ChangePinModal({ open, onClose }: { open: boolean; onClose: () =
         }}
         type="password"
         inputMode="numeric"
-        autoComplete={autoComplete}
+        autoComplete="new-password"
       />
     </label>
   );
@@ -63,9 +63,8 @@ export function ChangePinModal({ open, onClose }: { open: boolean; onClose: () =
           void save();
         }}
       >
-        {field('current', 'Current PIN', 'current-password')}
-        {field('next', 'New PIN, 4 to 12 digits', 'new-password')}
-        {field('again', 'New PIN again', 'new-password')}
+        {field('next', 'New PIN, 4 to 12 digits')}
+        {field('again', 'New PIN again')}
         {error && (
           <p className="text-danger font-semibold" role="alert">
             {error}

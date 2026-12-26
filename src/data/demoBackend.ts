@@ -157,8 +157,7 @@ export class DemoBackend implements Backend {
   readonly canChangePin = true;
   /** Demo only: back to the first PIN when the page reloads. */
   private pin: string = import.meta.env.VITE_DEMO_PIN || '1234';
-  async changePin(current: string, next: string) {
-    if (current !== this.pin) throw new ApiError('That isn’t the current PIN', 403, 'WRONG_PIN');
+  async changePin(next: string) {
     this.pin = next;
   }
   async login(pin: string) {

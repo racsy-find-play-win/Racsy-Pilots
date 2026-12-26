@@ -20,7 +20,7 @@ come back unnoticed.
 
 - [ ] Host login with the right PIN works; a wrong PIN is refused; lockout after 8 wrong tries
 - [ ] Each venue's PIN only opens that venue
-- [ ] Host PIN change: a wrong current PIN, a short PIN or two different new PINs change nothing; after a change this device stays signed in, other devices and the old PIN are refused, and other bars are untouched
+- [ ] Host PIN change: a short PIN or two different PINs change nothing; after a change this device stays signed in, other devices and the old PIN are refused, and other bars are untouched
 - [ ] New tournament defaults to today's date
 - [ ] Settings: pool tables, random draw, bracket reset, single vs double elimination
 - [ ] Round 1 matchups: swapping two names works with random draw off

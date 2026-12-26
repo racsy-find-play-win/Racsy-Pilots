@@ -11,7 +11,7 @@ import { VenueStore } from './store';
 /**
  * Racsy shared server (Supabase Edge Function "racsy"). One function serves every bar:
  *   POST /racsy/<bar>/host-login  { pin }                 -> { token, expiresAt }
- *   POST /racsy/<bar>/host-pin    { current, next }       host changes the PIN (needs the host token)
+ *   POST /racsy/<bar>/host-pin    { next }                host changes the PIN (needs the host token)
  *   POST /racsy/<bar>/api         { action, payload }     host writes (needs the host token)
  *   POST /racsy/<bar>/checkin     { tournamentId, ... }   public self check-in
  *   POST /racsy/<bar>/avatar      { playerId, preset | image }
@@ -140,8 +140,8 @@ async function body(req: Request): Promise<Record<string, unknown>> {
 
 // ------------------------------------------------------------------ routes
 
-/** Too many wrong PINs from this address lately. Signing in and changing the PIN share the count. */
-async function pinLocked(d: Db, v: Venue, ip: string) {
+async function hostLogin(req: Request, e: Env, d: Db, v: Venue) {
+  const ip = clientIp(req);
   const since = new Date(Date.now() - LOGIN_WINDOW_MIN * 60_000).toISOString();
   const { count } = await d
     .from('host_login_attempts')
@@ -150,13 +150,7 @@ async function pinLocked(d: Db, v: Venue, ip: string) {
     .eq('ip', ip)
     .eq('ok', false)
     .gte('created_at', since);
-  return (count ?? 0) >= LOGIN_MAX_FAILURES;
-}
-const lockedOut = () => json({ error: `Too many wrong PINs. Try again in ${LOGIN_WINDOW_MIN} minutes.` }, 429);
-
-async function hostLogin(req: Request, e: Env, d: Db, v: Venue) {
-  const ip = clientIp(req);
-  if (await pinLocked(d, v, ip)) return lockedOut();
+  if ((count ?? 0) >= LOGIN_MAX_FAILURES) return json({ error: `Too many wrong PINs. Try again in ${LOGIN_WINDOW_MIN} minutes.` }, 429);
   const { pin } = await body(req);
   const res = await d.rpc('check_host_pin', { p_slug: v.slug, p_pin: String(pin ?? '').trim() });
   if (res.error) throw new AppError(res.error.message, 500);
@@ -170,25 +164,15 @@ async function hostLogin(req: Request, e: Env, d: Db, v: Venue) {
   return json(await issueToken(e.key, v.id, row.pin_version));
 }
 
-/** Saves a new PIN once the current one checks out, and keeps this device signed in with a new token. */
+/** A signed-in host saves a new PIN. This device stays signed in with a new token; the bar's others don't. */
 async function hostPin(req: Request, e: Env, d: Db, v: Venue) {
   await requireHost(req, e, d, v);
-  const ip = clientIp(req);
-  if (await pinLocked(d, v, ip)) return lockedOut();
-  const b = await body(req);
-  const current = String(b.current ?? '').trim();
-  const next = String(b.next ?? '').trim();
-  const problem = pinProblem(current, next);
+  const next = String((await body(req)).next ?? '').trim();
+  const problem = pinProblem(next);
   if (problem) throw new AppError(problem);
-  const { data, error } = await d.rpc('change_host_pin', { p_slug: v.slug, p_current: current, p_new: next });
+  const { data, error } = await d.rpc('change_host_pin', { p_slug: v.slug, p_new: next });
   rpcFail(error);
-  const ok = typeof data === 'number';
-  await d.from('host_login_attempts').insert({ venue_id: v.id, ip, ok });
-  if (!ok) {
-    await new Promise((r) => setTimeout(r, 600));
-    // Not 401: the host is still signed in, they only mistyped.
-    return json({ error: 'That isn’t the current PIN', code: 'WRONG_PIN' }, 403);
-  }
+  if (typeof data !== 'number') throw new AppError('The new PIN could not be saved', 500);
   return json(await issueToken(e.key, v.id, data));
 }
 
