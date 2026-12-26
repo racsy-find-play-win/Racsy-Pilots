@@ -200,11 +200,11 @@ else if (!X)
   }
 var g = structuredClone(w[O]);
 L?.VITE_HOST_FLOW === "center" && (g.hostFlow = "center");
-var Ce = "", Re = () => g.hostFlow === "center";
-function Ae() {
-  Re() && (g.secondBracket = "Second chance"), Ce = Y(g);
+var Ce = "", Ae = () => g.hostFlow === "center";
+function Re() {
+  Ae() && (g.secondBracket = "Second chance"), Ce = Y(g);
 }
-Ae();
+Re();
 
 // src/engine/structure.ts
 var E = 4, F = 64;
@@ -597,7 +597,7 @@ function ae(r) {
 function k(r) {
   return r.replace(/\s+/g, " ").trim();
 }
-function R(r) {
+function A(r) {
   return r.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
@@ -613,7 +613,7 @@ function $e(r, e = { weekday: "short", month: "short", day: "numeric", year: "nu
 function q(r, e = g.eventShort) {
   return `${e} \xB7 ${$e(r, { month: "short", day: "numeric" })}`;
 }
-function A() {
+function R() {
   return globalThis.crypto.randomUUID();
 }
 function G(r) {
@@ -655,11 +655,11 @@ var B = class {
     let t = k(e.name ?? "");
     if (!t) throw new l("Enter a name");
     if (t.length > 40) throw new l("Name is too long (40 characters max)");
-    let n = R(t);
+    let n = A(t);
     if (!n) throw new l("Name needs at least one letter or number");
     let a = (await this.store.listPlayers()).find((i) => i.name_key === n);
     if (a) throw new l(`"${a.display_name}" is already a player. Pick them from the list instead.`, 409, "DUPLICATE");
-    let s = { id: A(), display_name: t, name_key: n, created_at: this.now() };
+    let s = { id: R(), display_name: t, name_key: n, created_at: this.now() };
     return await this.store.insertPlayer(s), s;
   }
   async updatePlayer(e) {
@@ -669,7 +669,7 @@ var B = class {
       let n = k(e.name);
       if (!n) throw new l("Enter a name");
       if (n.length > 40) throw new l("Name is too long (40 characters max)");
-      let a = R(n), s = (await this.store.listPlayers()).find((i) => i.name_key === a && i.id !== t.id);
+      let a = A(n), s = (await this.store.listPlayers()).find((i) => i.name_key === a && i.id !== t.id);
       if (s) throw new l(`"${s.display_name}" already exists`, 409, "DUPLICATE");
       await this.store.updatePlayer(t.id, { display_name: n, name_key: a });
     }
@@ -684,7 +684,7 @@ var B = class {
     let t = e.date || se(this.opts.now?.());
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new l("Invalid date");
     let n = {
-      id: A(),
+      id: R(),
       date: t,
       name: k(e.name ?? "") || q(t, this.opts.eventShort),
       status: "draft",
@@ -761,7 +761,7 @@ var B = class {
     if (e.playerId) {
       if (n = await this.store.getPlayer(e.playerId), !n) throw new l("Player not found", 404);
     } else {
-      let s = R(k(e.name ?? "")), i = s ? (await this.store.listPlayers()).find((c) => c.name_key === s) : void 0;
+      let s = A(k(e.name ?? "")), i = s ? (await this.store.listPlayers()).find((c) => c.name_key === s) : void 0;
       if (i)
         throw new l(`"${i.display_name}" is already on the list of players. Search for your name and tap it instead.`, 409, "DUPLICATE");
       n = await this.createPlayer({ name: e.name ?? "" });
@@ -799,6 +799,18 @@ var B = class {
     if (t.settings.bracketMade) throw new l("The bracket is already made. Go back to check-in to change who is playing.", 409, "BRACKET_MADE");
     if (!(await this.store.listEntrants(t.id)).some((a) => a.player_id === e.playerId)) throw new l("That player is not on the list any more");
     await this.store.updateEntrant(t.id, e.playerId, { paid: !!e.paid }), await this.touch(t.id);
+  }
+  /**
+   * Marks several players paid at once: the ones the host was shown, so a phone check-in that lands
+   * meanwhile isn't marked paid by mistake. Anyone no longer on the list is skipped.
+   */
+  async setPaidMany(e) {
+    let t = await this.mustGetTournament(e.tournamentId);
+    if (t.status !== "draft") throw new l("The tournament has already started");
+    if (t.settings.bracketMade) throw new l("The bracket is already made. Go back to check-in to change who is playing.", 409, "BRACKET_MADE");
+    if (!Array.isArray(e.playerIds)) throw new l("Pick who paid");
+    let n = new Set(e.playerIds), a = (await this.store.listEntrants(t.id)).filter((s) => !s.paid && n.has(s.player_id));
+    await Promise.all(a.map((s) => this.store.updateEntrant(t.id, s.player_id, { paid: !0 }))), await this.touch(t.id);
   }
   /**
    * Closes check-in and draws the bracket at random from the paid players, for the host to review.
@@ -957,7 +969,7 @@ var B = class {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.start_date) || !/^\d{4}-\d{2}-\d{2}$/.test(e.end_date))
       throw new l("Pick a start and end date");
     if (e.end_date < e.start_date) throw new l("The end date must be after the start date");
-    let n = { id: e.id ?? A(), name: t, start_date: e.start_date, end_date: e.end_date };
+    let n = { id: e.id ?? R(), name: t, start_date: e.start_date, end_date: e.end_date };
     return await this.store.upsertSeason(n), n;
   }
   async deleteSeason(e) {
@@ -991,6 +1003,7 @@ var Ue = [
   "addEntrant",
   "removeEntrant",
   "setPaid",
+  "setPaidMany",
   "makeBracket",
   "backToCheckIn",
   "setSeeds",

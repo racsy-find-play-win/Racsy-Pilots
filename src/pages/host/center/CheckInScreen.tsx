@@ -64,7 +64,16 @@ export function CheckInScreen({ t, host, refresh }: { t: LiveTournament; host: H
     setPending(({ [playerId]: _, ...rest }) => rest);
   };
 
-  const short = MIN_PLAYERS - paid;
+  /** From the Make the bracket pop-up: everyone it lists as not paid, in one tap. */
+  const setAllPaid = async () => {
+    const ids = unpaid.map((e) => e.player_id);
+    setPending((p) => ({ ...p, ...Object.fromEntries(ids.map((id) => [id, true])) }));
+    const ok = await run('setPaidMany', { tournamentId: tour.id, playerIds: ids });
+    if (ok !== undefined) await refresh();
+    setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !ids.includes(id))));
+  };
+
+  const short = MIN_PLAYERS - n;
   return (
     <div className="space-y-4 pb-52 md:pb-40">
       <TopRow
@@ -143,7 +152,7 @@ export function CheckInScreen({ t, host, refresh }: { t: LiveTournament; host: H
         </section>
       </div>
 
-      <BottomBar note={short > 0 ? `${short} more paid ${short === 1 ? 'player' : 'players'} to make the bracket` : undefined}>
+      <BottomBar note={short > 0 ? `${short} more ${short === 1 ? 'player' : 'players'} to make the bracket` : undefined}>
         <button className="btn-primary btn-lg w-full" onClick={() => setMaking(true)} disabled={short > 0}>
           Make the bracket
         </button>
@@ -156,6 +165,7 @@ export function CheckInScreen({ t, host, refresh }: { t: LiveTournament; host: H
             unpaid={unpaid.map((e) => name(e.player_id))}
             tables={tour.settings.tables}
             onClose={() => setMaking(false)}
+            onAllPaid={setAllPaid}
             onMake={async (format, tables) => {
               if ((await run('makeBracket', { tournamentId: tour.id, format, tables })) === undefined) return;
               // The review screen takes over as soon as the night reloads.
@@ -194,17 +204,21 @@ function MakeBracket({
   unpaid,
   tables: startTables,
   onClose,
+  onAllPaid,
   onMake,
 }: {
   paid: number;
   unpaid: string[];
   tables: number;
   onClose: () => void;
+  onAllPaid: () => Promise<void>;
   onMake: (format: BracketFormat, tables: number) => Promise<void>;
 }) {
   const [format, setFormat] = useState<BracketFormat>('double');
   const [tables, setTables] = useState(startTables);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'paid' | 'make' | null>(null);
+  const [marked, setMarked] = useState(false);
+  const short = MIN_PLAYERS - paid;
   return (
     <div className="space-y-5">
       <FormatPicker value={format} onChange={setFormat} />
@@ -216,26 +230,45 @@ function MakeBracket({
         <Stepper value={tables} min={1} max={8} onChange={setTables} />
       </div>
       {unpaid.length > 0 && (
-        <div className="rounded-xl border border-gold/60 bg-gold/10 p-4">
-          <p className="font-bold text-gold">
-            {nameList(unpaid)} {unpaid.length === 1 ? 'isn’t' : 'aren’t'} marked paid
-          </p>
-          <p className="text-muted">They’re left out of the bracket. Go back and tap “Tap when paid” to put them in.</p>
+        <div className="rounded-xl border border-gold/60 bg-gold/10 p-4 space-y-3">
+          <div>
+            <p className="font-bold text-gold">
+              {nameList(unpaid)} {unpaid.length === 1 ? 'isn’t' : 'aren’t'} marked paid
+            </p>
+            <p className="text-muted">Anyone not marked paid is left out of the bracket.</p>
+          </div>
+          <button
+            className="btn-secondary w-full"
+            disabled={!!busy}
+            onClick={async () => {
+              setBusy('paid');
+              await onAllPaid();
+              setMarked(true);
+              setBusy(null);
+            }}
+          >
+            {unpaid.length === 1 ? `Mark ${unpaid[0]} as paid` : 'Mark everyone as paid'}
+          </button>
         </div>
+      )}
+      {marked && unpaid.length === 0 && (
+        <p role="status" className="rounded-xl border border-felt/60 bg-felt/10 px-4 py-3 font-bold text-felt">
+          Everyone is marked paid.
+        </p>
       )}
       <button
         className="btn-primary btn-lg w-full"
-        disabled={busy}
+        disabled={!!busy || short > 0}
         onClick={async () => {
-          setBusy(true);
+          setBusy('make');
           await onMake(format, tables);
-          setBusy(false);
+          setBusy(null);
         }}
       >
-        {busy ? 'Making the bracket…' : `Make the bracket with ${plural(paid, 'player')}`}
+        {busy === 'make' ? 'Making the bracket…' : short > 0 ? `${short} more paid to make the bracket` : `Make the bracket with ${plural(paid, 'player')}`}
       </button>
       <div className="flex justify-center">
-        <button className="txt-btn" onClick={onClose} disabled={busy}>
+        <button className="txt-btn" onClick={onClose} disabled={!!busy}>
           Not yet
         </button>
       </div>

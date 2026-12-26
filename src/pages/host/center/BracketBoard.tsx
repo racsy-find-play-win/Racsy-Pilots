@@ -18,6 +18,7 @@ export function BracketBoard({
   onGame,
   className = '',
   title,
+  preview,
 }: {
   state: BracketState;
   name: (id: string | null | undefined) => string;
@@ -25,6 +26,8 @@ export function BracketBoard({
   className?: string;
   /** Shown over the bracket in full screen. */
   title?: ReactNode;
+  /** Not started yet: nothing is being played, so games only say which table goes first. */
+  preview?: boolean;
 }) {
   const [full, setFull] = useState(false);
   const board = (
@@ -52,7 +55,7 @@ export function BracketBoard({
         </>
       )}
     >
-      <Sheet state={state} name={name} onGame={onGame} />
+      <Sheet state={state} name={name} onGame={onGame} preview={preview} />
     </ZoomableFit>
   );
   return (
@@ -85,7 +88,7 @@ function RoundButton({ label, onClick, children }: { label: string; onClick: () 
 }
 
 /** The bracket itself at 100%, before zooming. */
-export function Sheet({ state, name, onGame }: { state: BracketState; name: (id: string | null | undefined) => string; onGame?: (id: string) => void }) {
+export function Sheet({ state, name, onGame, preview }: { state: BracketState; name: (id: string | null | undefined) => string; onGame?: (id: string) => void; preview?: boolean }) {
   const { at, width, height, lTop } = useMemo(() => layoutBracket(state), [state]);
   const lines = useMemo(() => connectors(state, at), [state, at]);
   const PAD = 14;
@@ -110,7 +113,7 @@ export function Sheet({ state, name, onGame }: { state: BracketState; name: (id:
         {[...at.values()]
           .filter((p) => !hidden(state, p.def))
           .map((p) => (
-            <Game key={p.def.id} p={p} state={state} name={name} onGame={onGame} />
+            <Game key={p.def.id} p={p} state={state} name={name} onGame={onGame} preview={preview} />
           ))}
       </div>
     </div>
@@ -135,13 +138,16 @@ export function openable(state: BracketState, id: string) {
   return m.players.some((p) => p && p !== BYE);
 }
 
-function Game({ p, state, name, onGame }: { p: Placed; state: BracketState; name: (id: string | null | undefined) => string; onGame?: (id: string) => void }) {
+function Game({ p, state, name, onGame, preview }: { p: Placed; state: BracketState; name: (id: string | null | undefined) => string; onGame?: (id: string) => void; preview?: boolean }) {
   const m = state.matches[p.def.id];
-  const playing = m.table !== null && m.status === 'ready';
-  const next = state.upNext[0] === m.id;
+  const onTable = m.table !== null && m.status === 'ready';
+  const playing = onTable && !preview;
+  const next = !preview && state.upNext[0] === m.id;
   const free = m.kind === 'bye';
   const tag = playing ? (
     <span className="text-felt">{state.settings.tables > 1 ? `Table ${m.table}, playing now` : 'Playing now'}</span>
+  ) : onTable ? (
+    <span className="text-sky">{state.settings.tables > 1 ? `First on table ${m.table}` : 'First game'}</span>
   ) : next ? (
     <span className="text-sky">Up next</span>
   ) : free ? (

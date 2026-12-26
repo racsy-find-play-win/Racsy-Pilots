@@ -249,6 +249,21 @@ export class Service {
   }
 
   /**
+   * Marks several players paid at once: the ones the host was shown, so a phone check-in that lands
+   * meanwhile isn't marked paid by mistake. Anyone no longer on the list is skipped.
+   */
+  async setPaidMany(input: { tournamentId: string; playerIds: string[] }) {
+    const t = await this.mustGetTournament(input.tournamentId);
+    if (t.status !== 'draft') throw new AppError('The tournament has already started');
+    if (t.settings.bracketMade) throw new AppError('The bracket is already made. Go back to check-in to change who is playing.', 409, 'BRACKET_MADE');
+    if (!Array.isArray(input.playerIds)) throw new AppError('Pick who paid');
+    const picked = new Set(input.playerIds);
+    const owing = (await this.store.listEntrants(t.id)).filter((e) => !e.paid && picked.has(e.player_id));
+    await Promise.all(owing.map((e) => this.store.updateEntrant(t.id, e.player_id, { paid: true })));
+    await this.touch(t.id);
+  }
+
+  /**
    * Closes check-in and draws the bracket at random from the paid players, for the host to review.
    * Players who haven't paid stay on the check-in list (behind everyone else) until the start.
    */
@@ -518,6 +533,7 @@ export const HOST_ACTIONS = [
   'addEntrant',
   'removeEntrant',
   'setPaid',
+  'setPaidMany',
   'makeBracket',
   'backToCheckIn',
   'setSeeds',

@@ -142,7 +142,7 @@ export function ReviewMatches({ t, refresh }: { t: LiveTournament; refresh: () =
           </div>
         </aside>
         {whole && state ? (
-          <BracketBoard state={state} name={name} title="The full bracket" className="h-[60dvh] md:h-[calc(100dvh-19rem)] min-h-80" />
+          <BracketBoard state={state} name={name} title="The full bracket" preview className="h-[60dvh] md:h-[calc(100dvh-19rem)] min-h-80" />
         ) : (
           <section className="space-y-4">
             <p

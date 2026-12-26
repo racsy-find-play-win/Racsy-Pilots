@@ -116,6 +116,18 @@ describe('check-in and the bracket review', () => {
     await expect(service.makeBracket({ tournamentId: t.id, format: 'double', tables: 1 })).rejects.toThrow(/at least 4 paid/);
   });
 
+  it('marks everyone the host was shown as paid in one go', async () => {
+    const { service, store, t, ids } = await checkInNight(NAMES, 2);
+    const paid = async () => (await store.listEntrants(t.id)).filter((e) => e.paid).map((e) => e.player_id).sort();
+    // Someone checks in from their phone after the host saw the list, and one player was removed.
+    await service.checkIn({ tournamentId: t.id, name: 'Iris' });
+    await service.removeEntrant({ tournamentId: t.id, playerId: ids[7] });
+    await service.setPaidMany({ tournamentId: t.id, playerIds: ids.slice(2) });
+    expect(await paid()).toEqual(ids.slice(0, 7).sort());
+    await service.makeBracket({ tournamentId: t.id, format: 'double', tables: 1 });
+    await expect(service.setPaidMany({ tournamentId: t.id, playerIds: ids })).rejects.toThrow(/Go back to check-in/);
+  });
+
   it('closes check-in while the bracket is under review, and opens it again', async () => {
     const { service, store, t, ids } = await checkInNight(NAMES, 8);
     await service.makeBracket({ tournamentId: t.id, format: 'double', tables: 1 });
