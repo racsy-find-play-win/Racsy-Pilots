@@ -62,7 +62,23 @@ export function LiveScreen({ t, host, refresh }: { t: LiveTournament; host: Host
     await refresh();
     toast({ tone: 'ok', group: 'result', text, action: { label: 'Undo', run: () => void undo(n + 1, event) } });
   };
-  const win = (matchId: string, winner: string) => act('recordResult', { matchId, winner }, { type: 'result', matchId, winner });
+  /** Every winner is confirmed before it's recorded, with the same words as the Racsy app. */
+  const win = async (matchId: string, winner: string) => {
+    const m = state.matches[matchId];
+    const loser = m.players.find((p) => p !== winner);
+    const then =
+      m.def.bracket === 'GF' ? '' : m.def.bracket === 'W' && !single ? ` ${name(loser)} goes to the Second chance bracket.` : ` ${name(loser)} is out.`;
+    const ok = await confirm({
+      title: `${name(winner)} won?`,
+      body: (
+        <p>
+          {name(winner)} beat {name(loser)}.{then} Players and the TV see it right away.
+        </p>
+      ),
+      confirm: 'Yes, record it',
+    });
+    if (ok) await act('recordResult', { matchId, winner }, { type: 'result', matchId, winner });
+  };
   const queue = (matchId: string, now: boolean) => act('queueMatch', { matchId, now }, { type: 'queue', matchId, now });
 
   const withdraw = async (id: string) => {
@@ -155,19 +171,22 @@ export function LiveScreen({ t, host, refresh }: { t: LiveTournament; host: Host
             <Podium state={state} name={name} />
           ) : (
             <>
-              <section className="space-y-3">
+              {/* Upright iPad: with nothing up next, the live games take the full width, side by side. */}
+              <section className={`space-y-3 ${state.upNext.length ? '' : 'md:col-span-full'}`}>
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-xl font-black">Live ({state.onTable.length})</h2>
                   <button className="txt-btn" onClick={() => setTables(true)}>
                     Change tables
                   </button>
                 </div>
-                {state.onTable.map((id) => (
-                  <LiveGame key={id} id={id} state={state} name={name} players={bundle.players} busy={busy} onWin={win} onNoShow={() => setNoShow(id)} />
-                ))}
+                <div className={`grid gap-3 ${!state.upNext.length && state.onTable.length > 1 ? 'md:grid-cols-2 lg:grid-cols-1' : ''}`}>
+                  {state.onTable.map((id) => (
+                    <LiveGame key={id} id={id} state={state} name={name} players={bundle.players} busy={busy} onWin={win} onNoShow={() => setNoShow(id)} />
+                  ))}
+                </div>
                 {state.onTable.length === 0 && <p className="text-muted">Waiting on results.</p>}
               </section>
-              <div className="space-y-5">
+              <div className="space-y-5 empty:hidden">
                 {state.upNext.length > 0 && (
                   <section className="space-y-3">
                     <h2 className="text-xl font-black">Up next</h2>

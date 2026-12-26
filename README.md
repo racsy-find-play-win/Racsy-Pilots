@@ -63,7 +63,7 @@ Bars switched to the new host screens run the night from one page, in the same o
 2. **Check-in:** past players on the left, tonight's players on the right. **Tap when paid** puts a player in the bracket. Players who check in from their phones show up as not paid yet.
 3. **Make the bracket** asks Double or Single and how many tables, then draws at random. Anyone not marked paid is left out (it names them first).
 4. **Review the matches:** tap two names to swap them, or **Shuffle again** as often as you like. Nobody else sees the bracket until **Start tournament**.
-5. **Live tournament:** tap the winner on the right or any game in the bracket. **Move up / Play now**, **Someone didn't show up**, **Add late check-in**, **Change tables** and **Undo** are on the same screen.
+5. **Live tournament:** tap the winner on the right or any game in the bracket, then confirm with **Yes, record it**. **Move up / Play now**, **Someone didn't show up**, **Add late check-in**, **Change tables** and **Undo** are on the same screen.
 
 The bar's TV page (`/<bar>/tv`) is unchanged and follows the night by itself.
 

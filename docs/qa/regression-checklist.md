@@ -32,7 +32,8 @@ come back unnoticed.
 - [ ] Review: swap two names, Shuffle again several times, Undo last change; the TV and phones show nothing new
 - [ ] The bracket that starts is exactly the one reviewed
 - [ ] Phone check-in is closed during the review and opens again after Back to check-in
-- [ ] Live: winner, Undo, Move up, Play now, no-show, late check-in, Change tables, Full screen
+- [ ] Tapping a winner asks first ("Yes, record it"); Cancel records nothing
+- [ ] Live: Undo, Move up, Play now, no-show, late check-in, Change tables, Full screen
 - [ ] Bracket drags with one finger and pinches with two on an iPad, and a drag never opens a game
 - [ ] Bars without the switch still get the first dashboard, unchanged
 
