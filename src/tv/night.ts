@@ -92,6 +92,11 @@ export function nextLabel(next: Pick<TvNext, 'date' | 'start'>, today: string): 
   return `${when} at ${clock(next.start)}`;
 }
 
+/** The bar's own picture, on the days it's up. `today` is the bar's date, YYYY-MM-DD. */
+export function slideFor(slide: { src: string; from: string; until: string } | null | undefined, today: string): string | null {
+  return slide?.src && today >= slide.from && today < slide.until ? slide.src : null;
+}
+
 const HOUR = 3600_000;
 
 /** A night run from this site that belongs on the TV now: being played, checking in, or won in the last hour. */

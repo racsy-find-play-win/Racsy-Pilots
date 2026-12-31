@@ -1,18 +1,18 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import './tv.css';
 import { QR } from '../components/QR';
 import { useWakeLock } from '../hooks/wakeLock';
-import { todayAtBar } from '../shared/util';
 import { BRAND, siteUrl } from '../brand';
 import { BYE } from '../engine';
 import { defaultPreset } from '../shared/avatars';
 import { toBracketState } from './appBracket';
 import { LiveBracket } from './LiveBracket';
-import { clock, hasStarted, nextLabel, runnersUp, type TvNext, type TvNight } from './night';
+import { clock, hasStarted, nextLabel, runnersUp, slideFor, type TvNext, type TvNight } from './night';
+import { useToday } from './useAppTv';
 
 /**
  * The screens a bar's TV goes through on a night run from the Racsy app:
- * sign-up (nothing on) > check-in > "almost ready" > live bracket > the winner > sign-up again.
+ * sign-up or the bar's own picture (nothing on) > check-in > "almost ready" > live bracket > the winner > sign-up again.
  * Nobody touches them: useAppTv says what's happening and TvCurrent (pages/TvPage.tsx) picks one.
  */
 
@@ -55,8 +55,18 @@ export function TvWaiting() {
   );
 }
 
-/** Nothing on: what this is, when it's next, and the code to sign up. */
+/** Nothing on: the bar's own picture on the days it has one, else what this is, when it's next, and the code to sign up. */
 export function TvOpening({ next, stale }: { next: TvNext | null; stale?: boolean }) {
+  const today = useToday();
+  const slide = slideFor(BRAND.tvSlide, today);
+  const [broken, setBroken] = useState<string | null>(null);
+  if (slide && slide !== broken) {
+    return (
+      <Shell stale={stale}>
+        <img className="tv-slide" src={slide} alt="" onError={() => setBroken(slide)} />
+      </Shell>
+    );
+  }
   return (
     <Shell stale={stale}>
       <div className="tv-split">
@@ -68,7 +78,7 @@ export function TvOpening({ next, stale }: { next: TvNext | null; stale?: boolea
             {next && (
               <>
                 <br />
-                <b>{nextLabel(next, todayAtBar())}</b>
+                <b>{nextLabel(next, today)}</b>
               </>
             )}
           </div>

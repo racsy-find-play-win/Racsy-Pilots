@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BRAND, VENUE_SLUG } from '../brand';
 import { appTv } from '../data';
+import { todayAtBar } from '../shared/util';
 import type { TvAnswer } from './night';
 
 /**
@@ -79,4 +80,14 @@ export function useFreshPage(idle: boolean) {
     }, 6 * 3600_000);
     return () => clearInterval(timer);
   }, [idle]);
+}
+
+/** Today's date at the bar. Changes by itself at midnight, on a screen nobody reloads. */
+export function useToday(): string {
+  const [today, setToday] = useState(() => todayAtBar());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(todayAtBar()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return today;
 }

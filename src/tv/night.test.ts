@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import brackets from './fixtures.json';
 import type { Tournament } from '../shared/model';
-import { clock, hasStarted, nextLabel, onTable, runnersUp, siteNight, upNext, type TvBracket } from './night';
+import { clock, hasStarted, nextLabel, onTable, runnersUp, siteNight, slideFor, upNext, type TvBracket } from './night';
 
 // Made with the Racsy app's own bracket engine (Racsy-App src/state/bracket.ts).
 const all = brackets as unknown as Record<string, TvBracket>;
@@ -21,6 +21,15 @@ describe('who plays', () => {
     const places = runnersUp(all.double10done);
     expect(places).toHaveLength(2);
     expect(new Set(places).size).toBe(2);
+  });
+});
+
+describe("the bar's own picture", () => {
+  const slide = { src: '/assets/x.png', from: '2027-01-13', until: '2027-01-20' };
+  it('is up from the first day until the tournament day', () => {
+    expect(['2027-01-12', '2027-01-13', '2027-01-19', '2027-01-20'].map((d) => slideFor(slide, d))).toEqual([null, slide.src, slide.src, null]);
+    expect(slideFor(undefined, '2027-01-14')).toBe(null);
+    expect(slideFor(null, '2027-01-14')).toBe(null);
   });
 });
 

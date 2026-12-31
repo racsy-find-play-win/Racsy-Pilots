@@ -60,6 +60,12 @@ export interface Brand {
    * Switched per bar in its venue row, like hostFlow.
    */
   tv?: 'app' | '';
+  /**
+   * A 16:9 picture (1920x1080) the bar's TV shows instead of the sign-up screen while no night is on,
+   * from the first day up to, not including, the second: {"src":"/assets/x.png","from":"2027-01-13","until":"2027-01-20"}.
+   * Only with tv 'app'. Check-in, the bracket and the winner still take the screen.
+   */
+  tvSlide?: { src: string; from: string; until: string } | null;
   /** "New Tournament" button label. */
   newTournamentLabel: string;
   footer: string;

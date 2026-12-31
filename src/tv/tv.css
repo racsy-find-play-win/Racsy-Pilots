@@ -80,5 +80,8 @@
 .tv-champ ul { display: flex; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 5); font-weight: 800; }
 .tv-champ li em { font-style: normal; color: var(--color-muted); margin-right: 0.4em; }
 
+/* The bar's own picture fills the screen, a touch oversized so the creep never shows an edge. */
+.tv-slide { position: absolute; inset: calc(var(--u) * -4) calc(var(--u) * -4.7); width: calc(100% + var(--u) * 9.4); height: calc(100% + var(--u) * 8); object-fit: contain; }
+
 .tv-note { position: absolute; left: 50%; bottom: calc(var(--u) * 1); transform: translateX(-50%); background: var(--color-surface-3); border-radius: 99em; padding: 0.3em 1em; font-size: calc(var(--u) * 2.6); font-weight: 800; }
 .tv-wait { height: 100%; display: grid; place-items: center; }

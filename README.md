@@ -80,6 +80,12 @@ update racsy.venues set branding = branding || '{"hostFlow":"classic"}' where sl
 update racsy.venues set branding = branding || '{"tv":"app"}' where slug = 'charlies';
 ```
 
+For a picture of the bar's own between nights, put a 1920x1080 file in `public/assets/` and set its dates (the last one is the first day it's gone):
+
+```sql
+update racsy.venues set branding = branding || '{"tvSlide":{"src":"/assets/<file>.png","from":"2027-01-13","until":"2027-01-20"}}' where slug = 'charlies';
+```
+
 The TV switch needs the app's `app_tv` function in the database (Racsy-App repo); without it the TV works as before. The host screens need the `paid` column (`supabase/migrations/20261226200000_entrants_paid.sql`) and the matching `racsy` server function. Run the migration before deploying the function. `npm run venue-branding` rewrites the whole branding value, so set the switch again after using it.
 
 ## How a tournament night works
