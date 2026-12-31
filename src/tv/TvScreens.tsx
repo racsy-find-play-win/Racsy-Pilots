@@ -140,6 +140,9 @@ export function TvCheckIn({ night, stale }: { night: TvNight; stale?: boolean })
 
 const PAGE_MS = 14_000;
 
+/** Shrinks a long name to fit its line instead of cutting it off. `fits`: letters that fit at full size. */
+const fit = (text: string, fits: number, least = 0.62) => ({ fontSize: `${Math.max(least, Math.min(1, fits / text.length))}em` });
+
 /** The live bracket, a page at a time when it doesn't fit, with who plays now and next always on. */
 export function TvLive({ night, stale }: { night: TvNight; stale?: boolean }) {
   const b = night.bracket!;
@@ -161,7 +164,11 @@ export function TvLive({ night, stale }: { night: TvNight; stale?: boolean }) {
         <header className="tv-head">
           <BarLogo small />
           <div>
-            <div className={`tv-title ${page.side}`}>{page.title}</div>
+            {pages.length === 1 && page.side === 'winners' && BRAND.event ? (
+              <div className="tv-title event-title">{BRAND.event}</div>
+            ) : (
+              <div className={`tv-title ${page.side}`}>{page.title}</div>
+            )}
             {pages.length > 1 && (
               <div className="tv-dots">
                 {pages.map((p, i) => (
@@ -178,17 +185,17 @@ export function TvLive({ night, stale }: { night: TvNight; stale?: boolean }) {
           {now.slice(0, 4).map((m) => (
             <div key={m.id} className="tv-now">
               {night.tables > 1 && <small>Table {m.table}</small>}
-              <div>{name(m.a.playerId)}</div>
+              <div><b style={fit(name(m.a.playerId), 11)}>{name(m.a.playerId)}</b></div>
               <em>against</em>
-              <div>{name(m.b.playerId)}</div>
+              <div><b style={fit(name(m.b.playerId), 11)}>{name(m.b.playerId)}</b></div>
             </div>
           ))}
           {next.length > 0 && <h2 className="next">Up next</h2>}
           {next.map((m) => (
             <div key={m.id} className="tv-next">
-              <div>{name(m.a.playerId)}</div>
+              <div><b style={fit(name(m.a.playerId), 18)}>{name(m.a.playerId)}</b></div>
               <div>
-                <em>vs</em> {name(m.b.playerId)}
+                <em>vs</em> <b style={fit(name(m.b.playerId), 15)}>{name(m.b.playerId)}</b>
               </div>
             </div>
           ))}
@@ -236,7 +243,7 @@ function Game({ m, b, name }: { m: TvMatch; b: TvBracket; name: (id: string | nu
   const row = (s: TvMatch['a']) => {
     if (!s.playerId) return <div className="tv-row hint"><span>{slotHint(b, s, name)}</span></div>;
     const cls = m.winner ? (m.winner === s.playerId ? 'won' : 'lost') : '';
-    return <div className={`tv-row ${cls}`}><span>{name(s.playerId)}</span></div>;
+    return <div className={`tv-row ${cls}`}><span><b style={fit(name(s.playerId), m.winner ? 13 : 15, 0.7)}>{name(s.playerId)}</b></span></div>;
   };
   return (
     <div className={`tv-game ${isOnTable(m) ? 'now' : ''}`}>

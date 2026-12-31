@@ -16,7 +16,8 @@
 /* The picture creeps a few pixels back and forth, so nothing burns into a TV that's on all week. */
 .tv-in {
   position: absolute;
-  inset: calc(var(--u) * 2.4);
+  /* Older TVs crop the edges of the picture, so nothing sits right at them. */
+  inset: calc(var(--u) * 3.4) calc(var(--u) * 4);
   animation: tv-creep 600s ease-in-out infinite alternate;
 }
 @keyframes tv-creep {
@@ -94,9 +95,10 @@
 .tv-row { height: 1.38em; padding: 0 0.42em; display: flex; align-items: center; gap: 0.3em; font-weight: 700; }
 .tv-row + .tv-row { border-top: 1px solid var(--color-line); }
 .tv-row span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv b { font-weight: inherit; }
 .tv-row.won { font-weight: 900; background: var(--color-surface-3); }
 .tv-row.won::after { content: '✓'; color: var(--color-felt); font-weight: 900; }
-.tv-row.lost { color: var(--color-faint); }
+.tv-row.lost { color: var(--color-muted); opacity: 0.6; }
 .tv-row.hint { color: var(--color-muted); font-weight: 600; font-size: 0.78em; height: calc(1.38em / 0.78); }
 /* Fewer games to a column: bigger names. */
 .tv-page.r4 .tv-game { font-size: calc(var(--u) * 4.2); }
