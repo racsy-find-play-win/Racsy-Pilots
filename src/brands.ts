@@ -54,6 +54,12 @@ export interface Brand {
    *   update racsy.venues set branding = branding || '{"hostFlow":"center"}' where slug = 'charlies';
    */
   hostFlow?: 'classic' | 'center';
+  /**
+   * What the bar's /tv page shows. 'app' follows the nights run from the Racsy app: a sign-up screen,
+   * check-in, the live bracket, then the winner. Blank shows this site's own nights, as before.
+   * Switched per bar in its venue row, like hostFlow.
+   */
+  tv?: 'app' | '';
   /** "New Tournament" button label. */
   newTournamentLabel: string;
   footer: string;

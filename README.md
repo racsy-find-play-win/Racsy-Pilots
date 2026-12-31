@@ -65,7 +65,7 @@ Bars switched to the new host screens run the night from one page, in the same o
 4. **Review the matches:** tap two names to swap them, or **Shuffle again** as often as you like. Nobody else sees the bracket until **Start tournament**.
 5. **Live tournament:** tap the winner on the right or any game in the bracket, then confirm with **Yes, record it**. **Move up / Play now**, **Someone didn't show up**, **Add late check-in**, **Change tables** and **Undo** are on the same screen.
 
-The bar's TV page (`/<bar>/tv`) is unchanged and follows the night by itself.
+The bar's TV page (`/<bar>/tv`) follows the night by itself. A bar with its TV switched to the Racsy app shows a sign-up screen with a code between nights, then check-in, the live bracket and the winner of the night the host runs in the app. It is made for a plug-in stick: it retries by itself when the Wi-Fi drops, and loads the page afresh between nights.
 
 **Host PIN** under **Your bar** changes that bar's PIN (on the first dashboard: **This device → Change host PIN**). It doesn't ask for the current PIN, so anyone holding a signed-in host device can change it. It keeps this device signed in and signs out every other host device at that bar. If a bar forgets its PIN, set a new one in the Supabase SQL editor: `select racsy.set_host_pin('charlies', '<PIN>');`
 
@@ -76,9 +76,11 @@ Each bar has its own switch in its venue row. Set it in the Supabase SQL editor;
 update racsy.venues set branding = branding || '{"hostFlow":"center"}' where slug = 'charlies';
 -- back to the first dashboard
 update racsy.venues set branding = branding || '{"hostFlow":"classic"}' where slug = 'charlies';
+-- TV follows the Racsy app ('' puts it back)
+update racsy.venues set branding = branding || '{"tv":"app"}' where slug = 'charlies';
 ```
 
-They need the `paid` column (`supabase/migrations/20261226200000_entrants_paid.sql`) and the matching `racsy` server function. Run the migration before deploying the function. `npm run venue-branding` rewrites the whole branding value, so set the switch again after using it.
+The TV switch needs the app's `app_tv` function in the database (Racsy-App repo); without it the TV works as before. The host screens need the `paid` column (`supabase/migrations/20261226200000_entrants_paid.sql`) and the matching `racsy` server function. Run the migration before deploying the function. `npm run venue-branding` rewrites the whole branding value, so set the switch again after using it.
 
 ## How a tournament night works
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { VENUE_SLUG } from '../brand';
+import { BRAND, VENUE_SLUG } from '../brand';
 import { appTv } from '../data';
 import type { TvAnswer } from './night';
 
@@ -10,7 +10,7 @@ import type { TvAnswer } from './night';
  */
 export type AppTv =
   | { mode: 'loading' }
-  /** This database doesn't have the app's nights (or the site isn't the shared one): the TV works as before. */
+  /** This bar isn't switched on, or its database doesn't have the app's nights: the TV works as before. */
   | { mode: 'absent' }
   | { mode: 'ok'; data: TvAnswer; stale: boolean };
 
@@ -22,9 +22,10 @@ const ABSENT_MS = 5 * 60_000;
 const STALE_MS = 25_000;
 
 export function useAppTv(): AppTv {
-  const [state, setState] = useState<AppTv>(VENUE_SLUG ? { mode: 'loading' } : { mode: 'absent' });
+  const on = !!VENUE_SLUG && BRAND.tv === 'app';
+  const [state, setState] = useState<AppTv>(on ? { mode: 'loading' } : { mode: 'absent' });
   useEffect(() => {
-    if (!VENUE_SLUG) return;
+    if (!on) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     let token: string | null = null;
@@ -60,7 +61,7 @@ export function useAppTv(): AppTv {
       alive = false;
       clearTimeout(timer);
     };
-  }, []);
+  }, [on]);
   return state;
 }
 
