@@ -1,6 +1,6 @@
 /**
  * What the bar's TV shows for a night run from the Racsy app: the shapes public.app_tv answers with,
- * and how a bracket is cut into pages that can be read from across a bar. Pure, no React.
+ * and what's on, next and won. Pure, no React. The bracket itself is drawn from appBracket.ts.
  *
  * The bracket comes from the app's own engine (Racsy-App, src/state/bracket.ts). The TV only reads it.
  */
@@ -55,17 +55,9 @@ export interface TvAnswer {
   night: TvNight | null;
 }
 
-/** Most games stacked in one column, and most columns side by side, that stay readable across a bar. */
-export const MAX_ROWS = 8;
-export const MAX_COLS = 4;
-
 export const isOnTable = (m: TvMatch) => m.status === 'called' || m.status === 'live';
-/** A game someone has to play (a bye never is). */
-const real = (m: TvMatch) => !m.bye;
-const open = (m: TvMatch) => real(m) && !m.winner;
-
 /** The host has started: a game is on a table or has a result. Until then the draw can still change. */
-export const hasStarted = (b: TvBracket) => b.matches.some((m) => isOnTable(m) || (!!m.winner && real(m)));
+export const hasStarted = (b: TvBracket) => b.matches.some((m) => isOnTable(m) || (!!m.winner && !m.bye));
 
 export const onTable = (b: TvBracket) => b.matches.filter(isOnTable).sort((x, y) => (x.table ?? 0) - (y.table ?? 0));
 
@@ -81,98 +73,9 @@ const last = (b: TvBracket, side: TvSide) => b.matches.filter((m) => m.side === 
 /** Second place, and third in double elimination (single has two losing semifinalists, so none). */
 export function runnersUp(b: TvBracket): (string | null)[] {
   if (b.format === 'single') return [loserOf(last(b, 'winners'))];
-  return [loserOf(finals(b).filter((m) => m.winner).pop() ?? last(b, 'winners')), loserOf(last(b, 'redemption'))];
-}
-
-/**
- * The grand final, then the second one that's played only when the winners' side loses the first.
- * A second final nobody has reached is left out, so the TV never shows a game that may not happen.
- */
-const finals = (b: TvBracket) =>
-  b.matches.filter((m) => m.side === 'finals' && real(m) && (m.a.playerId || m.b.playerId)).sort((x, y) => x.round - y.round || x.index - y.index);
-
-/** Rounds of one side, first to last, each in bracket order. */
-function rounds(b: TvBracket, side: TvSide): TvMatch[][] {
-  const by = new Map<number, TvMatch[]>();
-  for (const m of b.matches) if (m.side === side) by.set(m.round, [...(by.get(m.round) ?? []), m]);
-  return [...by.entries()].sort(([x], [y]) => x - y).map(([, ms]) => ms.sort((x, y) => x.index - y.index));
-}
-
-export function roundName(b: TvBracket, m: Pick<TvMatch, 'side' | 'round'>): string {
-  if (m.side === 'finals') return 'Grand final';
-  const total = rounds(b, m.side).length;
-  const fromEnd = total - m.round;
-  if (m.side === 'redemption') return fromEnd === 0 ? 'Final' : `Round ${m.round}`;
-  if (fromEnd === 0) return b.format === 'double' ? 'Winners final' : 'Final';
-  if (fromEnd === 1) return 'Semifinals';
-  return `Round ${m.round}`;
-}
-
-export interface TvPage {
-  key: string;
-  title: string;
-  side: TvSide;
-  columns: { name: string; matches: TvMatch[] }[];
-}
-
-/** One side cut into pages of at most MAX_ROWS games by MAX_COLS rounds, from the round now being played. */
-function sidePages(b: TvBracket, side: 'winners' | 'redemption', title: string): TvPage[] {
-  const all = rounds(b, side);
-  if (!all.length) return [];
-  let first = all.findIndex((ms) => ms.some(open));
-  if (first < 0) first = all.length - 1;
-  // Few rounds left: keep earlier ones on the screen while they fit, so people see how it got here.
-  while (first > 0 && all.length - first < MAX_COLS && all[first - 1].length <= MAX_ROWS) first--;
-  const shown = all.slice(first, first + MAX_COLS);
-  const parts = Math.max(1, Math.ceil(shown[0].length / MAX_ROWS));
-  const pages: TvPage[] = [];
-  for (let p = 0; p < parts; p++) {
-    const columns = shown
-      // A round smaller than the number of parts can't be shared out; it shows once the field shrinks.
-      .filter((ms) => ms.length >= parts)
-      .map((ms) => {
-        const each = ms.length / parts;
-        return { name: roundName(b, ms[0]), matches: ms.slice(p * each, (p + 1) * each) };
-      });
-    if (columns.some((c) => c.matches.some(real))) {
-      pages.push({ key: `${side}-${p}`, title: parts > 1 ? `${title}, part ${p + 1} of ${parts}` : title, side, columns });
-    }
-  }
-  return pages;
-}
-
-/**
- * The bracket as the TV shows it, one page after another. A side that's played out makes room for
- * the ones still going; the grand final gets a page once someone has reached it.
- */
-export function tvPages(b: TvBracket): TvPage[] {
-  if (b.format === 'single') return sidePages(b, 'winners', 'Bracket');
-  const going = (side: TvSide) => b.matches.some((m) => m.side === side && open(m));
-  const pages: TvPage[] = [];
-  if (going('winners')) pages.push(...sidePages(b, 'winners', 'Winners bracket'));
-  if (going('redemption')) pages.push(...sidePages(b, 'redemption', 'Second chance bracket'));
-  const [final, second] = finals(b);
-  if (final) {
-    const feeders = [last(b, 'winners'), last(b, 'redemption')].filter((m): m is TvMatch => !!m);
-    pages.push({
-      key: 'final',
-      title: second ? 'Second final' : 'Grand final',
-      side: 'finals',
-      columns: [
-        { name: 'Bracket finals', matches: feeders },
-        { name: 'Grand final', matches: [final] },
-        ...(second ? [{ name: 'Second final', matches: [second] }] : []),
-      ],
-    });
-  }
-  return pages.length ? pages : sidePages(b, 'winners', 'Winners bracket');
-}
-
-/** Who will fill an empty slot, when it's down to two people: "Ana / Dee". Nothing before that. */
-export function slotHint(b: TvBracket, slot: TvSlot, name: (id: string) => string): string {
-  const src = slot.from && b.matches.find((m) => m.id === slot.from!.match);
-  if (!src?.a.playerId || !src.b.playerId) return '';
-  return `${slot.from!.result === 'loser' ? 'Loser: ' : ''}${name(src.a.playerId)} / ${name(src.b.playerId)}`;
+  // The second grand final decides it when it was played.
+  const final = b.matches.filter((m) => m.side === 'finals' && m.winner).sort((x, y) => y.round - x.round || y.index - x.index)[0];
+  return [loserOf(final ?? last(b, 'winners')), loserOf(last(b, 'redemption'))];
 }
 
 /** "19:00" is "7 PM", "18:30" is "6:30 PM". */

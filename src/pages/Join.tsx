@@ -11,13 +11,13 @@ export function Join() {
   return (
     <div className="mx-auto max-w-md text-center space-y-5 py-8">
       <h1 className="text-3xl font-black">Play at {BRAND.bar}</h1>
-      <p className="text-lg text-muted">Racsy! sign-up opens here soon. Until then, tell the host your name and they'll add you.</p>
+      <p className="text-lg text-muted">Racsy sign-up opens here soon. Until then, tell the host your name and they'll add you.</p>
       {code && (
         <div className="card p-5 space-y-3">
           <div className="text-muted font-semibold">Check-in code</div>
           <div className="text-4xl font-black tracking-wider">{code}</div>
           <a className="btn-primary w-full" href={`racsy://join?code=${code}`}>
-            Open the Racsy! app
+            Open the Racsy app
           </a>
         </div>
       )}

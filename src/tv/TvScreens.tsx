@@ -1,10 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import './tv.css';
 import { QR } from '../components/QR';
 import { useWakeLock } from '../hooks/wakeLock';
 import { todayAtBar } from '../shared/util';
 import { BRAND, siteUrl } from '../brand';
-import { clock, hasStarted, isOnTable, nextLabel, onTable, runnersUp, slotHint, tvPages, upNext, type TvBracket, type TvMatch, type TvNext, type TvNight, type TvPage } from './night';
+import { BYE } from '../engine';
+import { defaultPreset } from '../shared/avatars';
+import { toBracketState } from './appBracket';
+import { LiveBracket } from './LiveBracket';
+import { clock, hasStarted, nextLabel, runnersUp, type TvNext, type TvNight } from './night';
 
 /**
  * The screens a bar's TV goes through on a night run from the Racsy app:
@@ -40,13 +44,6 @@ function BarLogo({ small }: { small?: boolean }) {
     </div>
   );
 }
-
-const Racsy = ({ children }: { children: ReactNode }) => (
-  <div className="tv-racsy">
-    <img src="/icon-192.png" alt="" />
-    <span>{children}</span>
-  </div>
-);
 
 export function TvWaiting() {
   return (
@@ -84,7 +81,7 @@ export function TvOpening({ next, stale }: { next: TvNext | null; stale?: boolea
         <div className="tv-scan">
           <h2>Scan to sign up</h2>
           <QR url={joinUrl()} className="tv-qr" />
-          <Racsy>Free on Racsy!</Racsy>
+          <div className="tv-racsy">Free on Racsy</div>
         </div>
       </div>
     </Shell>
@@ -138,136 +135,20 @@ export function TvCheckIn({ night, stale }: { night: TvNight; stale?: boolean })
   );
 }
 
-const PAGE_MS = 14_000;
-
-/** Text that shrinks to fit its line instead of being cut off, down to `least` of its full size. */
-function Fit({ children, least = 0.6 }: { children: string; least?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const size = () => {
-      el.style.fontSize = '1em';
-      const ratio = el.clientWidth / el.scrollWidth;
-      if (ratio < 1) el.style.fontSize = `${Math.max(least, ratio * 0.98)}em`;
-    };
-    size();
-    window.addEventListener('resize', size);
-    return () => window.removeEventListener('resize', size);
-  }, [children, least]);
-  return (
-    <span ref={ref} className="tv-fit">
-      {children}
-    </span>
-  );
-}
-
-/** The live bracket, a page at a time when it doesn't fit, with who plays now and next always on. */
-export function TvLive({ night, stale }: { night: TvNight; stale?: boolean }) {
-  const b = night.bracket!;
-  const names = useMemo(() => new Map(night.players.map((p) => [p.id, p.name])), [night.players]);
-  const name = (id: string | null) => (id ? (names.get(id) ?? 'Player') : '');
-  const pages = useMemo(() => tvPages(b), [b]);
-  const [turn, setTurn] = useState(0);
+/** The live bracket: the same view as a night run from this site. */
+export function TvLive({ night }: { night: TvNight }) {
+  useWakeLock();
   useEffect(() => {
-    const timer = setInterval(() => setTurn((t) => t + 1), PAGE_MS);
-    return () => clearInterval(timer);
+    document.title = `${BRAND.event || BRAND.bar} · TV`;
   }, []);
-  const at = turn % pages.length;
-  const page = pages[at];
-  const now = onTable(b);
-  const next = upNext(b).slice(0, now.length > 2 ? 1 : now.length > 1 ? 2 : 3);
+  const state = useMemo(() => toBracketState(night.bracket!, night.tables), [night.bracket, night.tables]);
+  const names = useMemo(() => new Map(night.players.map((p) => [p.id, p.name])), [night.players]);
+  // The app's own pictures are drawn differently, so each player gets one of this site's characters, always the same one.
+  const players = useMemo(() => Object.fromEntries(night.players.map((p) => [p.id, { avatar: `px:${defaultPreset(p.name)}` }])), [night.players]);
+  const name = (id: string | null | undefined) => (!id ? '' : id === BYE ? 'BYE' : (names.get(id) ?? 'Player'));
   return (
-    <Shell stale={stale}>
-      <div className="tv-live">
-        <header className="tv-head">
-          <BarLogo small />
-          <div>
-            {pages.length === 1 && page.side === 'winners' && BRAND.event ? (
-              <div className="tv-title event-title">{BRAND.event}</div>
-            ) : (
-              <div className={`tv-title ${page.side}`}>{page.title}</div>
-            )}
-            {pages.length > 1 && (
-              <div className="tv-dots">
-                {pages.map((p, i) => (
-                  <i key={p.key} className={i === at ? 'on' : ''} />
-                ))}
-              </div>
-            )}
-          </div>
-        </header>
-        <Page key={page.key} page={page} b={b} name={name} />
-        <aside className={`tv-side ${now.length > 1 ? 'busy' : ''}`}>
-          <h2 className="now">Playing now</h2>
-          {now.length === 0 && <div className="tv-next">Waiting for the next game</div>}
-          {now.slice(0, 4).map((m) => (
-            <div key={m.id} className="tv-now">
-              {night.tables > 1 && <small>Table {m.table}</small>}
-              <div><Fit>{name(m.a.playerId)}</Fit></div>
-              <em>against</em>
-              <div><Fit>{name(m.b.playerId)}</Fit></div>
-            </div>
-          ))}
-          {next.length > 0 && <h2 className="next">Up next</h2>}
-          {next.map((m) => (
-            <div key={m.id} className="tv-next">
-              <div><Fit>{name(m.a.playerId)}</Fit></div>
-              <div className="vs">
-                <em>vs</em>
-                <Fit>{name(m.b.playerId)}</Fit>
-              </div>
-            </div>
-          ))}
-          {now.length < 3 && (
-            <div className="tv-foot">
-              <QR url={joinUrl()} className="tv-qr" />
-              <span>New here? Scan to sign up on Racsy!</span>
-            </div>
-          )}
-        </aside>
-      </div>
-    </Shell>
-  );
-}
-
-function Page({ page, b, name }: { page: TvPage; b: TvBracket; name: (id: string | null) => string }) {
-  const rows = Math.max(...page.columns.map((c) => c.matches.length));
-  return (
-    <div className={`tv-page ${rows <= 2 ? 'r2' : rows <= 4 ? 'r4' : ''}`}>
-      {page.columns.map((c, ci) => {
-        const after = page.columns[ci + 1]?.matches.length ?? 0;
-        const before = page.columns[ci - 1]?.matches;
-        return (
-          <div key={c.name} className="tv-col">
-            <h3>{c.name}</h3>
-            <div className="tv-cells">
-              {c.matches.map((m, i) => {
-                const line = m.bye || !after ? '' : after === c.matches.length ? 'across' : i % 2 ? 'up' : 'down';
-                const fed = before && before.length > c.matches.length && before.slice(i * 2, i * 2 + 2).some((x) => !x.bye);
-                return (
-                  <div key={m.id} className={`tv-cell ${line} ${fed ? 'in' : ''}`}>
-                    {!m.bye && <Game m={m} b={b} name={name} />}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function Game({ m, b, name }: { m: TvMatch; b: TvBracket; name: (id: string | null) => string }) {
-  const row = (s: TvMatch['a']) => {
-    if (!s.playerId) return <div className="tv-row hint"><Fit least={0.75}>{slotHint(b, s, name)}</Fit></div>;
-    const cls = m.winner ? (m.winner === s.playerId ? 'won' : 'lost') : '';
-    return <div className={`tv-row ${cls}`}><Fit>{name(s.playerId)}</Fit></div>;
-  };
-  return (
-    <div className={`tv-game ${isOnTable(m) ? 'now' : ''}`}>
-      {row(m.a)}
-      {row(m.b)}
+    <div className="h-dvh w-screen overflow-hidden bg-bg flex flex-col select-none">
+      <LiveBracket state={state} name={name} players={players} url={joinUrl()} />
     </div>
   );
 }
@@ -296,6 +177,6 @@ export function TvChampion({ night, stale }: { night: TvNight; stale?: boolean }
 /** The right screen for a night from the app. */
 export function TvAppNight({ night, stale }: { night: TvNight; stale?: boolean }) {
   if (night.status === 'complete') return <TvChampion night={night} stale={stale} />;
-  if (night.status === 'play' && night.bracket && hasStarted(night.bracket)) return <TvLive night={night} stale={stale} />;
+  if (night.status === 'play' && night.bracket && hasStarted(night.bracket)) return <TvLive night={night} />;
   return <TvCheckIn night={night} stale={stale} />;
 }
