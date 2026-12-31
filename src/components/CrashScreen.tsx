@@ -34,6 +34,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   }
   componentDidCatch(error: Error) {
     console.error(error);
+    // Nobody is at the bar's TV to tap Reload.
+    if (/\/tv\/?$/.test(location.pathname)) setTimeout(() => location.reload(), 30_000);
   }
   render() {
     return this.state.error ? <CrashScreen title="Something went wrong" message={this.state.error.message} /> : this.props.children;

@@ -1,0 +1,140 @@
+/*
+ * The bar's TV, for nights run from the Racsy app. One unit (--u) is 1% of the height of a 16:9
+ * picture, so every size keeps its share of the screen at 720p, 1080p and 4K.
+ * Names are at least 3.1u high: 33 pixels at 1080p.
+ */
+.tv {
+  --u: min(1vh, 0.5625vw);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  cursor: none;
+  user-select: none;
+}
+/* The picture creeps a few pixels back and forth, so nothing burns into a TV that's on all week. */
+.tv-in {
+  position: absolute;
+  inset: calc(var(--u) * 2.4);
+  animation: tv-creep 600s ease-in-out infinite alternate;
+}
+@keyframes tv-creep {
+  0% { transform: translate(calc(var(--u) * -0.5), calc(var(--u) * -0.4)); }
+  50% { transform: translate(calc(var(--u) * 0.5), calc(var(--u) * -0.1)); }
+  100% { transform: translate(calc(var(--u) * -0.2), calc(var(--u) * 0.5)); }
+}
+@keyframes tv-in {
+  from { opacity: 0; }
+}
+
+/* ── Sign-up and check-in: words on the left, the code to scan on the right ── */
+.tv-split {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 62);
+  gap: calc(var(--u) * 5);
+}
+.tv-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.tv-logo { height: calc(var(--u) * 24); width: auto; max-width: 100%; object-fit: contain; object-position: left; }
+.tv-logo.small { height: calc(var(--u) * 11); }
+.tv-badge { display: flex; align-items: center; gap: calc(var(--u) * 3); font-size: calc(var(--u) * 7); font-weight: 900; letter-spacing: 0.12em; }
+.tv-badge img { height: calc(var(--u) * 20); width: calc(var(--u) * 20); border-radius: 50%; }
+.tv-badge.small { font-size: calc(var(--u) * 4.4); gap: calc(var(--u) * 2); }
+.tv-badge.small img { height: calc(var(--u) * 11); width: calc(var(--u) * 11); }
+.tv-event { font-size: calc(var(--u) * 9.4); margin-top: calc(var(--u) * 5); }
+.tv-when { font-size: calc(var(--u) * 5); font-weight: 800; line-height: 1.15; margin-top: calc(var(--u) * 4); }
+.tv-when b { color: var(--color-sky); font-weight: 900; }
+.tv-steps { margin-top: auto; display: grid; gap: calc(var(--u) * 2.4); }
+.tv-steps li { display: flex; align-items: center; gap: calc(var(--u) * 2.6); font-size: calc(var(--u) * 4.4); font-weight: 700; line-height: 1.15; }
+.tv-steps i {
+  flex: none; width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%;
+  display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: calc(var(--u) * 4.2);
+  background: var(--color-brand); color: #fff;
+}
+.tv-scan {
+  align-self: stretch; border-radius: calc(var(--u) * 4); background: var(--color-surface-2);
+  border: calc(var(--u) * 0.4) solid var(--color-line);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: calc(var(--u) * 3);
+}
+.tv-scan h2 { font-size: calc(var(--u) * 6.4); font-weight: 900; line-height: 1.05; }
+.tv-scan .tv-qr { width: calc(var(--u) * 50); height: calc(var(--u) * 50); margin: calc(var(--u) * 3) 0; border-radius: calc(var(--u) * 2); }
+.tv-scan p { font-size: calc(var(--u) * 3.6); font-weight: 700; color: var(--color-muted); }
+.tv-code { font-size: calc(var(--u) * 7.6); font-weight: 900; letter-spacing: 0.06em; line-height: 1.1; color: var(--color-gold); }
+.tv-racsy { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); font-size: calc(var(--u) * 3.6); font-weight: 800; }
+.tv-racsy img { height: calc(var(--u) * 6); width: calc(var(--u) * 6); border-radius: calc(var(--u) * 1.3); }
+.tv-count { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 7); font-weight: 900; line-height: 1; }
+.tv-count span { color: var(--color-felt); font-size: calc(var(--u) * 10); }
+.tv-names { margin-top: calc(var(--u) * 3); min-height: 0; flex: 1; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(var(--u) * 1.2); font-weight: 800; }
+.tv-names span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 0.45em; padding: 0.22em 0.6em; background: var(--color-surface-2); border: 1px solid var(--color-line); animation: tv-in 0.6s; }
+.tv-names span:last-child { background: var(--color-surface-3); border-color: var(--color-felt); color: var(--color-felt); }
+.tv-big { font-size: calc(var(--u) * 5); font-weight: 700; color: var(--color-muted); margin-top: calc(var(--u) * 4); }
+
+/* ── Live bracket: the bracket on the left, who plays now and next on the right ── */
+.tv-live { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 46); grid-template-rows: auto minmax(0, 1fr); column-gap: calc(var(--u) * 3.4); row-gap: calc(var(--u) * 1.6); }
+.tv-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); }
+.tv-head .tv-logo { height: calc(var(--u) * 9); }
+.tv-head .tv-badge { font-size: calc(var(--u) * 3.6); }
+.tv-head .tv-badge img { height: calc(var(--u) * 9); width: calc(var(--u) * 9); }
+.tv-title { font-size: calc(var(--u) * 4.4); font-weight: 900; line-height: 1.1; text-align: right; }
+.tv-title.redemption { color: var(--color-ember); }
+.tv-title.finals { color: var(--color-gold); }
+.tv-dots { display: flex; gap: calc(var(--u) * 1); justify-content: flex-end; margin-top: calc(var(--u) * 0.8); }
+.tv-dots i { width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border-radius: 50%; background: var(--color-surface-3); }
+.tv-dots i.on { background: var(--color-ink); }
+
+.tv-page { min-height: 0; min-width: 0; display: flex; gap: calc(var(--u) * 3.6); animation: tv-in 0.7s; }
+.tv-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; max-width: calc(var(--u) * 52); }
+.tv-col h3 { flex: none; height: calc(var(--u) * 4); font-size: calc(var(--u) * 2.7); font-weight: 800; color: var(--color-muted); white-space: nowrap; }
+.tv-cells { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tv-cell { flex: 1 1 0; min-height: 0; position: relative; display: flex; align-items: center; }
+.tv-game { width: 100%; border-radius: calc(var(--u) * 1.1); background: var(--color-surface-2); border: calc(var(--u) * 0.25) solid var(--color-line); overflow: hidden; font-size: calc(var(--u) * 3.1); }
+.tv-game.now { border-color: var(--color-felt); border-width: calc(var(--u) * 0.45); }
+.tv-row { height: 1.38em; padding: 0 0.42em; display: flex; align-items: center; gap: 0.3em; font-weight: 700; }
+.tv-row + .tv-row { border-top: 1px solid var(--color-line); }
+.tv-row span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-row.won { font-weight: 900; background: var(--color-surface-3); }
+.tv-row.won::after { content: '✓'; color: var(--color-felt); font-weight: 900; }
+.tv-row.lost { color: var(--color-faint); }
+.tv-row.hint { color: var(--color-muted); font-weight: 600; font-size: 0.78em; height: calc(1.38em / 0.78); }
+/* Fewer games to a column: bigger names. */
+.tv-page.r4 .tv-game { font-size: calc(var(--u) * 4.2); }
+.tv-page.r2 .tv-game { font-size: calc(var(--u) * 5.2); }
+/* Lines from two games to the one their winners meet in. */
+.tv-cell.up::after, .tv-cell.down::after, .tv-cell.across::after {
+  content: ''; position: absolute; left: 100%; width: calc(var(--u) * 1.8); height: 50%;
+  border: 0 solid var(--color-line); border-right-width: calc(var(--u) * 0.3);
+}
+.tv-cell.down::after { top: 50%; border-top-width: calc(var(--u) * 0.3); }
+.tv-cell.up::after { bottom: 50%; border-bottom-width: calc(var(--u) * 0.3); }
+.tv-cell.across::after { top: 50%; height: 0; width: calc(var(--u) * 3.6); border-right-width: 0; border-top-width: calc(var(--u) * 0.3); }
+.tv-cell.in::before { content: ''; position: absolute; right: 100%; top: 50%; width: calc(var(--u) * 1.8); border-top: calc(var(--u) * 0.3) solid var(--color-line); }
+
+.tv-side { grid-column: 2; grid-row: 1 / 3; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.8); }
+.tv-side h2 { font-size: calc(var(--u) * 4); font-weight: 900; line-height: 1; }
+.tv-side h2.now { color: var(--color-felt); }
+.tv-side h2.next { color: var(--color-sky); margin-top: calc(var(--u) * 1); }
+.tv-now { border-radius: calc(var(--u) * 2); border: calc(var(--u) * 0.45) solid var(--color-felt); background: var(--color-surface); padding: calc(var(--u) * 2) calc(var(--u) * 2.4); }
+.tv-now small { display: block; font-size: calc(var(--u) * 2.8); font-weight: 800; color: var(--color-muted); margin-bottom: calc(var(--u) * 0.6); }
+.tv-now div { font-size: calc(var(--u) * 6); font-weight: 900; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-now em, .tv-next em { font-style: normal; font-weight: 700; color: var(--color-muted); }
+.tv-now em { display: block; font-size: calc(var(--u) * 3); line-height: 1.3; }
+.tv-side.busy .tv-now { padding: calc(var(--u) * 1.2) calc(var(--u) * 2); }
+.tv-side.busy .tv-now div { font-size: calc(var(--u) * 4.2); }
+.tv-side.busy .tv-now em { display: none; }
+.tv-next { border-radius: calc(var(--u) * 1.4); background: var(--color-surface-2); border: 1px solid var(--color-line); padding: calc(var(--u) * 1.3) calc(var(--u) * 2); font-size: calc(var(--u) * 4); font-weight: 800; line-height: 1.16; }
+.tv-next div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-foot { margin-top: auto; display: flex; align-items: center; gap: calc(var(--u) * 2.4); font-size: calc(var(--u) * 3.4); font-weight: 800; line-height: 1.15; }
+.tv-foot .tv-qr { width: calc(var(--u) * 17); height: calc(var(--u) * 17); flex: none; border-radius: calc(var(--u) * 1); }
+
+/* ── The winner ── */
+.tv-champ { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.tv-champ .tv-logo { object-position: center; height: calc(var(--u) * 17); }
+.tv-champ h1 { margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 5); font-weight: 900; color: var(--color-gold); }
+.tv-champ .name { max-width: 100%; font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
+.tv-champ ul { display: flex; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 5); font-weight: 800; }
+.tv-champ li em { font-style: normal; color: var(--color-muted); margin-right: 0.4em; }
+
+.tv-note { position: absolute; left: 50%; bottom: calc(var(--u) * 1); transform: translateX(-50%); background: var(--color-surface-3); border-radius: 99em; padding: 0.3em 1em; font-size: calc(var(--u) * 2.6); font-weight: 800; }
+.tv-wait { height: 100%; display: grid; place-items: center; }

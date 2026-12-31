@@ -3,6 +3,7 @@ import type { Backend } from './backend';
 import { readSupabaseConfig, supabaseSchema } from './config';
 import { DemoBackend } from './demoBackend';
 import { SupabaseBackend, type SharedVenue } from './supabaseBackend';
+import type { TvAnswer } from '../tv/night';
 
 const { config, problem } = readSupabaseConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
 
@@ -68,6 +69,24 @@ export async function loadVenue(): Promise<boolean> {
   venue.id = row.id;
   applyBranding(row.branding, { slug: row.slug, name: row.name, storagePrefix: row.storage_prefix });
   return true;
+}
+
+/**
+ * Shared site: what the Racsy app is running at this bar, for the TV (public.app_tv).
+ * 'same' when nothing changed since `token`; 'absent' when this database doesn't have the app's nights.
+ */
+export async function appTv(token: string | null): Promise<TvAnswer | 'same' | 'absent'> {
+  if (!config || !VENUE_SLUG) return 'absent';
+  const res = await fetch(`${config.url}/rest/v1/rpc/app_tv`, {
+    method: 'POST',
+    headers: { apikey: config.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_bar: VENUE_SLUG, p_token: token }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.status === 404) return 'absent';
+  if (!res.ok) throw new Error(`Error ${res.status}`);
+  const body = (await res.json()) as TvAnswer & { same?: boolean };
+  return body.same ? 'same' : body;
 }
 
 export * from './backend';

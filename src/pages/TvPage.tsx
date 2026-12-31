@@ -11,22 +11,44 @@ import { backend } from '../data';
 import { useLive, useTournament } from '../hooks/data';
 import { useWakeLock } from '../hooks/wakeLock';
 import type { BracketState } from '../engine';
-import type { PublicPlayer } from '../shared/model';
+import type { PublicPlayer, Tournament } from '../shared/model';
 import type { TvCommand } from '../shared/tvZoom';
 import { formatDate, isLiveNow } from '../shared/util';
 import { checkInOpen } from '../shared/hostFlow';
 import { BRAND, hostCenter, siteUrl } from '../brand';
+import { siteNight } from '../tv/night';
+import { TvAppNight, TvOpening, TvWaiting } from '../tv/TvScreens';
+import { useAppTv, useFreshPage } from '../tv/useAppTv';
 
 /**
- * /tv: the permanent TV address. Always shows the current tournament (live
- * first, then tonight's registration, then the latest result) and switches by
- * itself when a new one starts, so a smart TV browser can bookmark it once.
+ * /tv: the permanent TV address, for a plug-in stick or a smart TV browser. It switches by itself.
+ *
+ * Where the Racsy app runs the bar's nights: sign-up while nothing is on, then check-in, the live
+ * bracket, the winner for an hour, and sign-up again. A night run from this site still takes the
+ * screen while it's on. Where the app isn't there yet, see TvSiteNights.
  */
 export function TvCurrent() {
+  const app = useAppTv();
   const list = useLive(() => backend.listTournaments(), '*');
-  if (list.data === undefined) return <div className="h-dvh grid place-items-center"><Spinner /></div>;
-  const pick =
-    list.data.find((t) => isLiveNow(t)) ?? list.data.find((t) => t.status === 'draft') ?? list.data.find((t) => t.status === 'complete');
+  const night = app.mode === 'ok' ? app.data.night : null;
+  const appOpen = night && night.status !== 'complete';
+  const site = !appOpen && list.data ? siteNight(list.data) : undefined;
+  useFreshPage(app.mode === 'ok' && !night && !site);
+
+  if (app.mode === 'absent') return <TvSiteNights list={list.data} />;
+  if (app.mode === 'loading') return <TvWaiting />;
+  if (site) return <TvPage tournamentId={site.id} />;
+  if (night) return <TvAppNight night={night} stale={app.stale} />;
+  return <TvOpening next={app.data.next} stale={app.stale} />;
+}
+
+/**
+ * The TV without the Racsy app: always the current tournament (live first, then tonight's
+ * registration, then the latest result), switching by itself when a new one starts.
+ */
+function TvSiteNights({ list }: { list: Tournament[] | undefined }) {
+  if (list === undefined) return <div className="h-dvh grid place-items-center"><Spinner /></div>;
+  const pick = list.find((t) => isLiveNow(t)) ?? list.find((t) => t.status === 'draft') ?? list.find((t) => t.status === 'complete');
   if (!pick) {
     return (
       <div className="h-dvh w-screen grid place-items-center bg-bg text-center p-10">

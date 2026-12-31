@@ -13,6 +13,7 @@ import { CheckIn } from './pages/CheckIn';
 import { FindName } from './pages/FindName';
 import { History } from './pages/History';
 import { Home } from './pages/Home';
+import { Join } from './pages/Join';
 import { Leaderboard } from './pages/Leaderboard';
 import { AllBars } from './pages/AllBars';
 import { NotFound } from './pages/NotFound';
@@ -43,6 +44,7 @@ export function App() {
               <Route path="t/:id/find" element={<FindName />} />
               <Route path="t/:id/checkin" element={<CheckIn />} />
               <Route path="t/:id/p/:playerId" element={<PlayerPage />} />
+              <Route path="join" element={<Join />} />
               <Route path="leaderboard" element={<Leaderboard />} />
               <Route path="all-bars" element={<AllBars />} />
               <Route path="history" element={<History />} />

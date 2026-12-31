@@ -76,4 +76,18 @@ async function start() {
   );
 }
 
-start().catch((e: unknown) => crash("The app couldn't start", e));
+/** The bar's TV page has nobody to tap Reload, and a plug-in stick can be up before the Wi-Fi is. */
+const onTv = /\/tv\/?$/.test(location.pathname);
+
+const boot = () =>
+  void start().catch((e: unknown) => {
+    if (!onTv) return crash("The app couldn't start", e);
+    root.render(
+      <div className="h-dvh grid place-items-center content-center gap-10 bg-bg text-ink text-center">
+        <img src={BRAND.logo.src} alt={BRAND.logo.alt} className="max-h-[30vh] max-w-[60vw]" />
+        <p className="text-[4vh] font-bold text-muted">Waiting for the Wi-Fi</p>
+      </div>,
+    );
+    setTimeout(boot, 10_000);
+  });
+boot();
