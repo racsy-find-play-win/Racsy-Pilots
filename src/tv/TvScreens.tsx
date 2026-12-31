@@ -81,7 +81,10 @@ export function TvOpening({ next, stale }: { next: TvNext | null; stale?: boolea
         <div className="tv-scan">
           <h2>Scan to sign up</h2>
           <QR url={joinUrl()} className="tv-qr" />
-          <div className="tv-racsy">Free on Racsy</div>
+          <div className="tv-racsy">
+            <img src="/assets/racsy-icon.png" alt="" />
+            <span>Free on Racsy</span>
+          </div>
         </div>
       </div>
     </Shell>
