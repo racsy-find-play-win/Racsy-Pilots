@@ -81,8 +81,15 @@ const last = (b: TvBracket, side: TvSide) => b.matches.filter((m) => m.side === 
 /** Second place, and third in double elimination (single has two losing semifinalists, so none). */
 export function runnersUp(b: TvBracket): (string | null)[] {
   if (b.format === 'single') return [loserOf(last(b, 'winners'))];
-  return [loserOf(last(b, 'finals') ?? last(b, 'winners')), loserOf(last(b, 'redemption'))];
+  return [loserOf(finals(b).filter((m) => m.winner).pop() ?? last(b, 'winners')), loserOf(last(b, 'redemption'))];
 }
+
+/**
+ * The grand final, then the second one that's played only when the winners' side loses the first.
+ * A second final nobody has reached is left out, so the TV never shows a game that may not happen.
+ */
+const finals = (b: TvBracket) =>
+  b.matches.filter((m) => m.side === 'finals' && real(m) && (m.a.playerId || m.b.playerId)).sort((x, y) => x.round - y.round || x.index - y.index);
 
 /** Rounds of one side, first to last, each in bracket order. */
 function rounds(b: TvBracket, side: TvSide): TvMatch[][] {
@@ -144,16 +151,17 @@ export function tvPages(b: TvBracket): TvPage[] {
   const pages: TvPage[] = [];
   if (going('winners')) pages.push(...sidePages(b, 'winners', 'Winners bracket'));
   if (going('redemption')) pages.push(...sidePages(b, 'redemption', 'Second chance bracket'));
-  const final = last(b, 'finals');
-  if (final && (final.a.playerId || final.b.playerId)) {
+  const [final, second] = finals(b);
+  if (final) {
     const feeders = [last(b, 'winners'), last(b, 'redemption')].filter((m): m is TvMatch => !!m);
     pages.push({
       key: 'final',
-      title: 'Grand final',
+      title: second ? 'Second final' : 'Grand final',
       side: 'finals',
       columns: [
         { name: 'Bracket finals', matches: feeders },
         { name: 'Grand final', matches: [final] },
+        ...(second ? [{ name: 'Second final', matches: [second] }] : []),
       ],
     });
   }

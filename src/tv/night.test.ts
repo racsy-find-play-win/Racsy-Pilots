@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import brackets from './fixtures.json';
 import type { Tournament } from '../shared/model';
-import { clock, hasStarted, MAX_COLS, MAX_ROWS, nextLabel, onTable, runnersUp, siteNight, slotHint, tvPages, upNext, type TvBracket } from './night';
+import { clock, hasStarted, MAX_COLS, MAX_ROWS, nextLabel, onTable, runnersUp, siteNight, slotHint, tvPages, upNext, type TvBracket, type TvMatch } from './night';
 
 // Made with the Racsy app's own bracket engine (Racsy-App src/state/bracket.ts).
 const all = brackets as unknown as Record<string, TvBracket>;
@@ -41,6 +41,34 @@ describe('bracket pages', () => {
     expect(titles(all.double14)).toEqual(['Winners bracket', 'Second chance bracket']);
     expect(titles(all.double14late)).toContain('Grand final');
     expect(titles(all.double14late)).not.toContain('Winners bracket');
+  });
+});
+
+describe('a second grand final', () => {
+  // The winners' side lost the first final, so both players have one loss and play again.
+  const done = all.double10done;
+  const first = done.matches.find((m) => m.side === 'finals')!;
+  const [w, l] = [first.a.playerId!, first.b.playerId!];
+  const withSecond = (second: Partial<TvMatch>): TvBracket => ({
+    ...done,
+    matches: [
+      ...done.matches.map((m) => (m === first ? { ...m, winner: l } : m)),
+      { id: 'GF2', side: 'finals', round: first.round + 1, index: 0, a: { playerId: null }, b: { playerId: null }, winner: null, status: 'pending', ...second },
+    ],
+  });
+  it('gets its own column once both players are in it', () => {
+    const page = tvPages(withSecond({ a: { playerId: w }, b: { playerId: l }, status: 'called', table: 1 })).at(-1)!;
+    expect(page.title).toBe('Second final');
+    expect(page.columns.map((c) => c.name)).toEqual(['Bracket finals', 'Grand final', 'Second final']);
+  });
+  it('stays off the screen while nobody has reached it', () => {
+    const page = tvPages(withSecond({})).at(-1)!;
+    expect(page.title).toBe('Grand final');
+    expect(page.columns).toHaveLength(2);
+    expect(runnersUp(withSecond({}))[0]).toBe(w);
+  });
+  it('decides second place when it is played', () => {
+    expect(runnersUp(withSecond({ a: { playerId: w }, b: { playerId: l }, winner: w, status: 'final' }))[0]).toBe(l);
   });
 });
 
