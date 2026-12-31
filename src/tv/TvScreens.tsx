@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import './tv.css';
 import { QR } from '../components/QR';
 import { useWakeLock } from '../hooks/wakeLock';
@@ -140,8 +140,26 @@ export function TvCheckIn({ night, stale }: { night: TvNight; stale?: boolean })
 
 const PAGE_MS = 14_000;
 
-/** Shrinks a long name to fit its line instead of cutting it off. `fits`: letters that fit at full size. */
-const fit = (text: string, fits: number, least = 0.62) => ({ fontSize: `${Math.max(least, Math.min(1, fits / text.length))}em` });
+/** Text that shrinks to fit its line instead of being cut off, down to `least` of its full size. */
+function Fit({ children, least = 0.6 }: { children: string; least?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const size = () => {
+      el.style.fontSize = '1em';
+      const ratio = el.clientWidth / el.scrollWidth;
+      if (ratio < 1) el.style.fontSize = `${Math.max(least, ratio * 0.98)}em`;
+    };
+    size();
+    window.addEventListener('resize', size);
+    return () => window.removeEventListener('resize', size);
+  }, [children, least]);
+  return (
+    <span ref={ref} className="tv-fit">
+      {children}
+    </span>
+  );
+}
 
 /** The live bracket, a page at a time when it doesn't fit, with who plays now and next always on. */
 export function TvLive({ night, stale }: { night: TvNight; stale?: boolean }) {
@@ -185,17 +203,18 @@ export function TvLive({ night, stale }: { night: TvNight; stale?: boolean }) {
           {now.slice(0, 4).map((m) => (
             <div key={m.id} className="tv-now">
               {night.tables > 1 && <small>Table {m.table}</small>}
-              <div><b style={fit(name(m.a.playerId), 11)}>{name(m.a.playerId)}</b></div>
+              <div><Fit>{name(m.a.playerId)}</Fit></div>
               <em>against</em>
-              <div><b style={fit(name(m.b.playerId), 11)}>{name(m.b.playerId)}</b></div>
+              <div><Fit>{name(m.b.playerId)}</Fit></div>
             </div>
           ))}
           {next.length > 0 && <h2 className="next">Up next</h2>}
           {next.map((m) => (
             <div key={m.id} className="tv-next">
-              <div><b style={fit(name(m.a.playerId), 18)}>{name(m.a.playerId)}</b></div>
-              <div>
-                <em>vs</em> <b style={fit(name(m.b.playerId), 15)}>{name(m.b.playerId)}</b>
+              <div><Fit>{name(m.a.playerId)}</Fit></div>
+              <div className="vs">
+                <em>vs</em>
+                <Fit>{name(m.b.playerId)}</Fit>
               </div>
             </div>
           ))}
@@ -241,9 +260,9 @@ function Page({ page, b, name }: { page: TvPage; b: TvBracket; name: (id: string
 
 function Game({ m, b, name }: { m: TvMatch; b: TvBracket; name: (id: string | null) => string }) {
   const row = (s: TvMatch['a']) => {
-    if (!s.playerId) return <div className="tv-row hint"><span>{slotHint(b, s, name)}</span></div>;
+    if (!s.playerId) return <div className="tv-row hint"><Fit least={0.75}>{slotHint(b, s, name)}</Fit></div>;
     const cls = m.winner ? (m.winner === s.playerId ? 'won' : 'lost') : '';
-    return <div className={`tv-row ${cls}`}><span><b style={fit(name(s.playerId), m.winner ? 13 : 15, 0.7)}>{name(s.playerId)}</b></span></div>;
+    return <div className={`tv-row ${cls}`}><Fit>{name(s.playerId)}</Fit></div>;
   };
   return (
     <div className={`tv-game ${isOnTable(m) ? 'now' : ''}`}>

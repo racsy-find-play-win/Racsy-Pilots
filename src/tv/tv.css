@@ -94,8 +94,7 @@
 .tv-game.now { border-color: var(--color-felt); border-width: calc(var(--u) * 0.45); }
 .tv-row { height: 1.38em; padding: 0 0.42em; display: flex; align-items: center; gap: 0.3em; font-weight: 700; }
 .tv-row + .tv-row { border-top: 1px solid var(--color-line); }
-.tv-row span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tv b { font-weight: inherit; }
+.tv-fit { display: block; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-row.won { font-weight: 900; background: var(--color-surface-3); }
 .tv-row.won::after { content: '✓'; color: var(--color-felt); font-weight: 900; }
 .tv-row.lost { color: var(--color-muted); opacity: 0.6; }
@@ -119,14 +118,14 @@
 .tv-side h2.next { color: var(--color-sky); margin-top: calc(var(--u) * 1); }
 .tv-now { border-radius: calc(var(--u) * 2); border: calc(var(--u) * 0.45) solid var(--color-felt); background: var(--color-surface); padding: calc(var(--u) * 2) calc(var(--u) * 2.4); }
 .tv-now small { display: block; font-size: calc(var(--u) * 2.8); font-weight: 800; color: var(--color-muted); margin-bottom: calc(var(--u) * 0.6); }
-.tv-now div { font-size: calc(var(--u) * 6); font-weight: 900; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-now div { font-size: calc(var(--u) * 6); font-weight: 900; line-height: 1.12; height: 1.12em; display: flex; align-items: center; }
 .tv-now em, .tv-next em { font-style: normal; font-weight: 700; color: var(--color-muted); }
 .tv-now em { display: block; font-size: calc(var(--u) * 3); line-height: 1.3; }
 .tv-side.busy .tv-now { padding: calc(var(--u) * 1.2) calc(var(--u) * 2); }
 .tv-side.busy .tv-now div { font-size: calc(var(--u) * 4.2); }
 .tv-side.busy .tv-now em { display: none; }
 .tv-next { border-radius: calc(var(--u) * 1.4); background: var(--color-surface-2); border: 1px solid var(--color-line); padding: calc(var(--u) * 1.3) calc(var(--u) * 2); font-size: calc(var(--u) * 4); font-weight: 800; line-height: 1.16; }
-.tv-next div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-next div { height: 1.16em; display: flex; align-items: center; gap: 0.35em; }
 .tv-foot { margin-top: auto; display: flex; align-items: center; gap: calc(var(--u) * 2.4); font-size: calc(var(--u) * 3.4); font-weight: 800; line-height: 1.15; }
 .tv-foot .tv-qr { width: calc(var(--u) * 17); height: calc(var(--u) * 17); flex: none; border-radius: calc(var(--u) * 1); }
 
