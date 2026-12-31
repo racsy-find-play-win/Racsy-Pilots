@@ -32,10 +32,10 @@ function manifest(b: { appName: string; appShortName: string; description: strin
 }
 
 /** The shared site's own name and Racsy R icons (brands/racsy/), for the bar list and link previews. */
-const RACSY = { appName: 'Racsy!', appShortName: 'Racsy!', description: 'Live pool brackets, check-in and leaderboards.' };
+const RACSY = { appName: 'Racsy', appShortName: 'Racsy', description: 'Live pool brackets, check-in and leaderboards.' };
 
 /**
- * Racsy! Pilots: fills index.html with this bar's name and color, and serves its app icons and
+ * Racsy Pilots: fills index.html with this bar's name and color, and serves its app icons and
  * home-screen manifest from brands/<id>/ (VITE_BRAND picks the bar; blank = charlies).
  */
 function brandPlugin(brandId: string, shared: boolean, forwardTo?: string, siteUrl?: string): Plugin {

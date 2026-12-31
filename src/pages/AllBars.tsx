@@ -5,7 +5,7 @@ import { backend } from '../data';
 import { useLive } from '../hooks/data';
 import { MIN_GAMES_FOR_WIN_PCT, groupPeople, rankPeople, winPct, type AllBarsData, type AllBarsMetric } from '../shared/allBars';
 
-/** Racsy! Pilots: one leaderboard across every pilot bar. */
+/** Racsy Pilots: one leaderboard across every pilot bar. */
 export function AllBars() {
   const data = useLive(() => backend.getAllBars(), null);
   const [metric, setMetric] = useState<AllBarsMetric>('titles');
@@ -20,7 +20,7 @@ export function AllBars() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black">All bars</h1>
-          <p className="text-muted">{d ? `Every Racsy! pilot bar: ${d.venues.map((v) => v.name).join(' · ')}` : 'Every Racsy! pilot bar'}</p>
+          <p className="text-muted">{d ? `Every Racsy pilot bar: ${d.venues.map((v) => v.name).join(' · ')}` : 'Every Racsy pilot bar'}</p>
         </div>
         <div role="radiogroup" aria-label="Rank by" className="flex gap-1 rounded-2xl bg-surface p-1 border border-line">
           {(

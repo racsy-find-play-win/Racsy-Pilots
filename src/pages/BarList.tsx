@@ -5,7 +5,7 @@ export function BarList({ venues, missing }: { venues: VenueRow[]; missing?: str
   return (
     <main className="min-h-dvh bg-bg text-ink grid place-items-center p-6">
       <div className="w-full max-w-md space-y-6">
-        <h1 className="text-center text-4xl font-black tracking-tight">Racsy!</h1>
+        <h1 className="text-center text-4xl font-black tracking-tight">Racsy</h1>
         {missing && (
           <p className="card p-4 text-center">
             We couldn't find a bar at <b className="break-all">/{missing}</b>. Check the address, or pick your bar below.

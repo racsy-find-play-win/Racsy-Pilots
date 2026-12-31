@@ -49,7 +49,7 @@ async function start() {
     // A mistyped address: the neutral bar list, with a note, instead of an error in one bar's colors.
     applyColors();
     const [{ BarList }, venues] = await Promise.all([import('./pages/BarList'), data.listVenues().catch(() => [])]);
-    document.title = 'Racsy!';
+    document.title = 'Racsy';
     root.render(
       <StrictMode>
         <BarList venues={venues} missing={VENUE_SLUG} />

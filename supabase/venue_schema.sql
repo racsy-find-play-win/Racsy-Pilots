@@ -1,4 +1,4 @@
--- Racsy! Pilots: create one venue's own schema in the shared Supabase project.
+-- Racsy Pilots: create one venue's own schema in the shared Supabase project.
 -- Replace every __VENUE__ with the venue id (lowercase letters, numbers, _), e.g. buddies,
 -- or run:  npm run venue-sql -- <id>  to print it filled in. Run it in the SQL editor.
 -- Copies the table layout from the public schema (Charlie's, the reference) so every bar matches.

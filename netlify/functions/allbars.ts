@@ -7,7 +7,7 @@ import { dbSchema, serverSupabaseConfig } from '../lib/env';
 import { clientIp, errorResponse, json } from '../lib/http';
 
 /**
- * Racsy! Pilots all-bars leaderboard and player links (same function on every bar's site).
+ * Racsy Pilots all-bars leaderboard and player links (same function on every bar's site).
  * GET: every bar's players with titles and games won.
  * POST { action: 'request', fromPlayer, toVenue, toPlayer }: a player asks to link their record here
  *   with their record at another bar. Needs a host to approve.

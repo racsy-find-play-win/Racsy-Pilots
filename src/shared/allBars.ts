@@ -1,4 +1,4 @@
-/** Racsy! Pilots all-bars leaderboard: one person across every pilot bar (plain logic, no I/O). */
+/** Racsy Pilots all-bars leaderboard: one person across every pilot bar (plain logic, no I/O). */
 
 export interface AllBarsVenue {
   schema_name: string;

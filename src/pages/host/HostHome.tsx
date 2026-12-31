@@ -214,7 +214,7 @@ export function DemoTools() {
   );
 }
 
-/** Racsy! Pilots: players asking to combine their records here with another bar's. Hidden when there are none. */
+/** Racsy Pilots: players asking to combine their records here with another bar's. Hidden when there are none. */
 export function LinkRequests() {
   const toast = useToast();
   const [done, setDone] = useState<string[]>([]);

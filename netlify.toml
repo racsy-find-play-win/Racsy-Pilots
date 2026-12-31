@@ -1,4 +1,4 @@
-# Netlify build settings for Racsy! Pilots (one site per bar; see README).
+# Netlify build settings for Racsy Pilots (one site per bar; see README).
 [build]
   command = "npm run build"
   publish = "dist"

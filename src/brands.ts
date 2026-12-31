@@ -1,5 +1,5 @@
 /**
- * Racsy! Pilots: one app, one profile per bar. A Netlify site picks its bar with VITE_BRAND
+ * Racsy Pilots: one app, one profile per bar. A Netlify site picks its bar with VITE_BRAND
  * (blank = charlies) and its database schema with VITE_SUPABASE_SCHEMA. To add a venue: add a
  * profile here, its logos to public/assets, its icons to brands/<id>/, then create its schema
  * with supabase/venue_schema.sql.

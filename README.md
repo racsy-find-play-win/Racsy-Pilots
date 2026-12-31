@@ -1,6 +1,6 @@
-# Racsy! Pilots
+# Racsy Pilots
 
-One pool tournament app for every Racsy! pilot bar. Each bar has its own Netlify site, its own
+One pool tournament app for every Racsy pilot bar. Each bar has its own Netlify site, its own
 look, and its own data, all from this one codebase and one Supabase project ("Racsy Pilots").
 
 | Bar | Netlify site | `VITE_BRAND` | `VITE_SUPABASE_SCHEMA` |
